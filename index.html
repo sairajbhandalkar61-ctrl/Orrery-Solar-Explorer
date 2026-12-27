@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="science.css">
 <link rel="preload" as="font" href="assets/Roboto.woff" type="font/woff" crossorigin>
 <link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="modes.css">
 </head>
 <body>
 <main id="space" aria-label="Interactive solar system">
@@ -39,7 +40,7 @@
   <button class="textbtn" id="researchBtn" title="Project research, data and performance" aria-label="Research"><i data-i="book"></i><span>Research</span></button>
   <button class="textbtn" id="layers" aria-label="Map layers" title="Map layers"><i data-i="layers"></i><span>Layers</span></button>
   <span class="divider"></span>
-  <button class="icon" id="help" aria-label="Controls and sources" title="Controls and sources"><i data-i="help"></i></button>
+  <button id="tools2" class="icon" aria-label="Tools and experiments" title="Tools and experiments"><i data-i="sliders"></i></button><button class="icon" id="help" aria-label="Controls and sources" title="Controls and sources"><i data-i="help"></i></button>
   <button class="icon" id="screen" aria-label="Fullscreen" title="Fullscreen"><i data-i="expand"></i></button>
  </nav>
 </header>
@@ -68,7 +69,7 @@
 <button id="tour" class="glass" aria-label="Guided tour"><i data-i="route"></i><span>Guided tour</span></button>
 <button id="scale" title="Display scale and accuracy"><i data-i="info"></i><span>Illustrative scale</span></button>
 <section id="timeline" aria-label="Simulation time" class="glass">
- <button id="calendar" title="Set date and time"><i data-i="calendar"></i><span><b id="date"></b><small id="utc"></small></span></button>
+ <button id="currentMode" data-mode="home">Orrery</button><button id="calendar" title="Set date and time"><i data-i="calendar"></i><span><b id="date"></b><small id="utc"></small></span></button>
  <span class="divider"></span>
  <div class="row" id="transport">
    <button class="icon" id="rev" title="Run backward. Press again to speed up" aria-label="Run backward"><i data-i="rewind"></i></button>
@@ -78,7 +79,19 @@
  <button id="speed" title="Change simulation rate"><span>1 hr/sec</span><i data-i="down"></i></button>
  <span class="divider"></span>
  <button id="now" title="Return to current time"><i data-i="clock"></i>Now</button>
+ <button id="more" aria-label="More modes and tools"><i data-i="layers"></i>More</button>
 </section>
+<nav id="modes" aria-label="Experiment modes"></nav>
+<button id="rail" aria-expanded="true"></button>
+<div id="invite"><button data-mode="mail"><i data-i="route"></i>Send a signal to Mars</button><button id="dismiss" aria-label="Dismiss suggestion">×</button></div>
+<button hidden id="unhide">Show UI</button>
+<div id="stage" hidden></div>
+<section id="experiment" aria-label="Experiment" hidden>
+ <div class="modeHead"><div><small id="modeType"></small><h2 id="modeTitle"></h2></div><button id="snapMode" aria-label="Expand or shrink controls">↕</button><button id="modeShot" aria-label="Capture experiment"><i data-i="image"></i></button><button id="exitMode" aria-label="Exit to space view"><i data-i="close"></i></button></div>
+ <div id="controls"></div>
+ <button id="shareExperiment">Share this experiment <i data-i="route"></i></button>
+</section>
+<dialog id="shareBox"><h2>Share starting view</h2><p id="linkInfo"></p><input readonly id="shareURL" aria-label="Scene link"><form method="dialog"><button>Cancel</button><button type="button" id="copyScene">Copy link</button></form></dialog>
 <div id="focusnav" hidden>
  <button class="glass" id="back"><i data-i="solar"></i>Solar System</button>
  <button class="icon glass" id="spin" title="Toggle auto-rotation" aria-label="Auto-rotation"><i data-i="spin"></i></button>

@@ -1,3 +1,4 @@
+import {setup,modeItems,qualityMenu} from './core.js'
 import {monitor} from './project.js'
 import {calibration} from './orbits.js'
 import {scienceRoom,labItems} from './science.js'
@@ -63,7 +64,7 @@ function search(){
   let hits=bodies.map((b,i)=>[i,b[0]+' '+b[1]+(i===14?' time dilation blackhole horizon relativity gravity':i===13?' galaxies':i>=27?' spacecraft '+(b[7]==='emu'||b[7]==='crewSuit'?'spacesuit astronaut suit':''):i===11?' ISS international space station spacecraft spaceship':i===10?' spacecraft satellite':i===0?' solar sun star':'')]).filter(b=>normalize(b[1]).includes(q)).map(b=>obj(b[0]))
   if(q&&['comet','halley','asteroid','bennu','trajectory','trajectories','flight','replay'].some(n=>n.includes(q)))hits.unshift('<button class="item" data-replay="'+(q.includes('benn')||q.startsWith('ast')?'bennu':q.startsWith('hal')||q.includes('com')?'halley':'voyager')+'">'+icon('route')+'Trajectory replays</button>')
   let obs=articles.map((b,i)=>[i,[b[1],b[2],b[3],b[4]].join(' ').toLowerCase()]).filter(b=>normalize(b[1]).includes(q)).map(b=>story(b[0]))
-  let labs=labItems(q)
+  let labs=modeItems(q)+labItems(q)
   $('results').innerHTML=(q?labs:'')+hits.join('')+obs.join('')+(!q?labs:'')||'<p>No matching objects. Try “Saturn”, “Moon” or “black hole”.</p>'
   panel.scrollTop=0
  }
@@ -83,7 +84,7 @@ function listing(n=0){
  if(n===1)html+='<div class="quick"><button class="soft" data-act="flights">'+icon('route')+'Trajectories</button><button class="soft" data-act="nasa">NASA Eyes</button></div><div class="modelGrid">'+[...craftIds.slice(3).reverse(),10,11,12].map(i=>'<button data-object="'+i+'">'+thumbnail(i)+'<span>'+bodies[i][0]+'</span></button>').join('')+'</div>'+'<h3>Mission photography</h3>'+[7,8,9,10,11].map(story).join('')+'<h3>More missions</h3><div class="refList">'+link('spark','ISRO SPARK')+link('chand','Chandrayaan-3')+link('rover','Curiosity')+'</div>'
  if(n===2)html+=labItems('', ['universe','expedition','originals'])+obj(14)+obj(13)+'<h3>Telescope observations</h3>'+articles.slice(0,6).map((_,i)=>story(i)).join('')+'<h3>Explore beyond the Sun</h3><div class="refList">'+link('exo','NASA Exoplanets')+link('esa','ESASky')+link('stars100','100,000 Stars')+link('map','Map of the universe')+'</div>'
  if(n===3)html+='<div class="grid">'+articles.map(([k,name,cat],i)=>'<button class="tile" data-article="'+i+'"><img loading="lazy" src="'+file(k)+'" alt=""><b>'+name+'</b><small>'+cat+'</small></button>').join('')+'</div>'
- open('explore',html,'browse')
+ open('explore',html+'<h3>Experiments</h3>'+modeItems(),'browse')
 }
 function article(i){
  const [k,title,cat,l1,l2,links]=articles[i],p=photos.find(p=>p[0]===k)
@@ -130,7 +131,7 @@ async function adjust(choice=1){
  }
 }
 function camera(){
- open('camera',head('Camera and scale')+'<p>Drag in any direction to pass over either pole. Scroll or pinch to zoom. Hold Shift while dragging to pan.</p><div class="quick">'+[['North',90],['South',-90],['Edge-on',0],['Oblique',28]].map(([k,a])=>'<button class="soft" data-vantage="'+a+'">'+k+'</button>').join('')+'</div><button class="toggle" data-act="rolling" role="switch" aria-checked="'+orbitAuto+'">360° auto-orbit<span></span></button><button class="toggle" data-act="spacing" role="switch" aria-checked="'+metric+'">Linear orbit distances<span></span></button><p class="hint">Linear spacing uses the same distance scale for every planetary orbit. The inner planets cluster near the Sun. Zoom in to separate them. Planet markers stay enlarged.</p><button class="item short" data-act="saveMap">'+icon('image')+'Save map as PNG</button><button class="item short" data-act="shareMap">'+icon('route')+'Copy view link</button><button class="item short" data-act="resetCam">Reset camera</button>','center')
+ open('camera',head('Camera and scale')+'<div class="quick"><button class="soft" data-util="photo">Capture postcard</button><button class="soft" data-mode="art">Orbit Art</button></div>'+'<p>Drag in any direction to pass over either pole. Scroll or pinch to zoom. Hold Shift while dragging to pan.</p><div class="quick">'+[['North',90],['South',-90],['Edge-on',0],['Oblique',28]].map(([k,a])=>'<button class="soft" data-vantage="'+a+'">'+k+'</button>').join('')+'</div><button class="toggle" data-act="rolling" role="switch" aria-checked="'+orbitAuto+'">360° auto-orbit<span></span></button><button class="toggle" data-act="spacing" role="switch" aria-checked="'+metric+'">Linear orbit distances<span></span></button><p class="hint">Linear spacing uses the same distance scale for every planetary orbit. The inner planets cluster near the Sun. Zoom in to separate them. Planet markers stay enlarged.</p><button class="item short" data-act="saveMap">'+icon('image')+'Save map as PNG</button><button class="item short" data-act="shareMap">'+icon('route')+'Copy view link</button><button class="item short" data-act="resetCam">Reset camera</button>','center')
 }
 function rendering(){
  open('meter',head('Rendering')+resolution()+'<p>The browser schedules frames with the display. At 144 Hz each frame has about 6.94 ms. The counter shows measured animation callbacks. Background tabs, battery saving, graphics hardware and embedded sites can change actual playback.</p><button class="item short" data-sc="research">View project experiments</button>','center')
@@ -141,7 +142,7 @@ async function shareMap(){
  try{await navigator.clipboard.writeText(url);notify('Camera and date link copied');close()}catch{open('link',head('Share this view')+'<input readonly id="query" aria-label="Camera link" value="'+url+'">','center');$('query').select()}
 }
 function resolution(){
- return '<button class="toggle" role="switch" aria-checked="'+!!window.fastDisplay+'" data-act="fastDisplay">High refresh · 144 Hz target<span></span></button><button class="toggle" role="switch" aria-checked="'+!!window.maxDetail+'" data-act="quality">Maximum detail<span></span></button><p class="hint">Sharper models and higher resolution. Frame rate depends on your device.</p>'
+ return qualityMenu()+'<button class="toggle" role="switch" aria-checked="'+!!window.fastDisplay+'" data-act="fastDisplay">High refresh · 144 Hz target<span></span></button><button class="toggle" role="switch" aria-checked="'+!!window.maxDetail+'" data-act="quality">Maximum detail<span></span></button><p class="hint">Sharper models and higher resolution. Frame rate depends on your device.</p>'
 }
 function viewOptions(){
  const i=state.index
@@ -256,6 +257,7 @@ function toggleView(){
  topview=!topview;view.reset(topview);$('overhead').classList.toggle('active',topview)
 }
 function show(i,guide=false){
+ modes2.visit(i)
  if(replayKey&&$('replay').hidden){replayAttempt++;replayKey=''}
  rotation(false)
  close(false);let req=++token
@@ -326,7 +328,7 @@ function delegate(e){
 }
 info.onclick=panel.onclick=$('moonLabels').onclick=delegate
 document.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.ctrlKey||e.metaKey||e.altKey||e.key===' '&&e.target.matches('button'))return
  if(!$('science').hidden){room.keys(e);return}
  if(replayKey){if(e.key==='Escape'){if($('replay').hidden){replayAttempt++;replayKey=''}else $('leaveReplay').click()}else if(e.key===' '&&e.target.tagName!=='SELECT'){e.preventDefault();$('runPath').click()}return}
  if(!$('observatory').hidden){if(e.key==='Escape')lab.quit();return}
@@ -357,7 +359,8 @@ function loop(time){
  updateMeter(time)
  monitor(time,(!$('science').hidden?$('science').className:replayKey?'replay':state.index<0?'map':bodies[state.index][0]))
  const dt=Math.max(0,time-prev);prev=time
- if(!$('science').hidden){requestAnimationFrame(loop);return}
+ if(document.hidden||!$('science').hidden){requestAnimationFrame(loop);return}
+ if(modes2.update(dt)){view.frame(time);requestAnimationFrame(loop);return}
  if(state.playing&&(live||!replayKey&&$('observatory').hidden)){
   state.date=live?Date.now():state.date+dt*state.rate
   if(state.date<start||state.date>end){state.date=Math.min(end,Math.max(start,state.date));state.playing=false;notify('Simulation range is 1800–2050. Choose a date or reverse time.');sync()}
@@ -367,6 +370,13 @@ function loop(time){
 }
 document.addEventListener('visibilitychange',()=>prev=performance.now())
 sync()
+const modes2=setup({state,view,close,open,head,notify,show,actions,rotation,spin:()=>orbitAuto,sync,syncSpeed,backHome,spacing,go:(key,arg)=>{
+ if(key==='replay')replay(arg)
+ else if(key==='date'){state.date=arg;live=false;state.playing=false;sync()}
+ else if(key==='compare'){actions.compare();$('sideB').value='4';$('sideB').onchange()}
+ else if(key==='science')room.visit(arg)
+ else actions[key]?.()
+}})
 let deep=bodies.findIndex(b=>location.hash==='#/'+b[0].toLowerCase().replaceAll(' ','-'))
 if(deep>=0)show(deep)
 if(location.hash.startsWith('#/flight/'))replay(location.hash.split('/')[2])

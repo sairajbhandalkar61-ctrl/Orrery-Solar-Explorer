@@ -105,7 +105,7 @@ export function compareWorlds(state,start,open,head){
  let a=worldIds.includes(start)?start:3,b=a===5?3:5
  const options=(id)=>worldIds.map(i=>'<option value="'+i+'" '+(id===i?'selected':'')+'>'+bodies[i][0]+'</option>').join('')
  const selector=(n,id)=>'<div><select id="side'+n+'" aria-label="Object '+n+'">'+options(id)+'</select><div id="size'+n+'"></div></div>'
- open('compare',head('Compare worlds')+'<div class="selectpair">'+selector('A',a)+selector('B',b)+'</div><canvas id="pair" width="1320" height="520" aria-label="Relative sizes of the two worlds"></canvas><div class="footer"><label class="measure"><input type="checkbox" id="equal"> Match display sizes</label><button class="soft" id="swap">Swap</button></div><div class="stats" id="values"></div><p class="hint" id="comparisonNote"></p><div class="footer"><button class="soft" id="visitA"></button><button class="soft" id="visitB"></button></div>','center wide')
+ open('compare',head('Compare worlds')+'<button class="soft" data-mode="mail">Send a signal to Mars</button>'+'<div class="selectpair">'+selector('A',a)+selector('B',b)+'</div><canvas id="pair" width="1320" height="520" aria-label="Relative sizes of the two worlds"></canvas><div class="footer"><label class="measure"><input type="checkbox" id="equal"> Match display sizes</label><button class="soft" id="swap">Swap</button></div><div class="stats" id="values"></div><p class="hint" id="comparisonNote"></p><div class="footer"><button class="soft" id="visitA"></button><button class="soft" id="visitB"></button></div>','center wide')
  let pair=$('pair'),ctx=pair.getContext('2d'),last=0,stamp=0
  function choose(){
   a=+$('sideA').value;b=+$('sideB').value;stamp=0

@@ -1,0 +1,12 @@
+const isro='https://www.isro.gov.in/'
+export const catalog=[
+ ['Europa Clipper',5,'https://science.nasa.gov/mission/europa-clipper/earth-flyby/','Planetary flybys change the spacecraft’s heliocentric velocity without spending fuel on the full speed change.',[['2024-10-14','Launch'],['2025-03-01','Mars assist'],['2026-12-03','Earth assist'],['2030-04-11','Jupiter insertion · planned']]],
+ ['Voyager 1',6,'https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/','A light-day is 25.9 billion km. A transmission at that distance takes about another day to reach Earth.',[['1977-09-05','Departure'],['1979-03-05','Jupiter flyby'],['1980-11-12','Saturn flyby'],['2012-08-25','Interstellar space'],['2026-11-18','One light-day from Earth']]],
+ ['Artemis II',9,'https://www.nasa.gov/mission/artemis-ii/','Orion passed the far side of the Moon before returning to Earth. The crew followed a free-return trajectory.',[['2026-04-01','Launch'],['2026-04-06','Lunar flyby'],['2026-04-10','Splashdown']]],
+ ['Chandrayaan-1',9,isro+'Chandrayaan_1.html','India’s first lunar mission mapped minerals. Its Moon Impact Probe descended to the surface.',[['2008-10-22','Launch'],['2008-11-08','Lunar orbit'],['2008-11-14','Impact probe']]],
+ ['Chandrayaan-2',9,isro+'ISRO_EN/mission_GSLVMkIIIM1.html','The orbiter reached the Moon. Contact with Vikram was lost during descent. Dates follow the Indian mission chronology.',[['2019-07-22','Launch'],['2019-08-20','Lunar orbit'],['2019-09-07','Descent · IST']]],
+ ['Chandrayaan-3',9,isro+'Chandrayaan3.html','Vikram slowed its horizontal motion, turned upright and settled on the surface. Descent progress below is illustrative.',[['2023-07-14','Launch'],['2023-08-05','Lunar orbit'],['2023-08-23','Vikram landing']]],
+ ['Mangalyaan',4,isro+'MarsOrbiterMissionSpacecraft.html','India’s Mars Orbiter Mission demonstrated navigation and orbit insertion at another planet.',[['2013-11-05','Launch'],['2014-09-24','Mars orbit']]],
+ ['Aditya-L1',0,isro+'halo-orbit-insertion-adtya-l1.html','A three-dimensional halo orbit near Sun–Earth L1 lets the observatory watch the Sun from about 1.5 million km toward it from Earth. Station keeping maintains the orbit.',[['2023-09-02','Launch'],['2024-01-06','Halo insertion'],['2024-07-02','First revolution']]],
+ ['Gaganyaan',3,isro+'Gaganyaan_TV-D1_Mission.html','The uncrewed TV-D1 test demonstrated crew escape, separation and recovery. This is a single test flight.',[['2023-10-21','Test launch'],['2023-10-21','Escape demonstration'],['2023-10-21','Recovery']]]
+]
