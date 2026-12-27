@@ -1,0 +1,13 @@
+.vercel/
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.log
+research/atlas/raw-*.json
+research/atlas/midmonth-*.json
+*.fits
+*.fits.gz

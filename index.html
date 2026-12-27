@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070e">
+<title>Orrery · Solar System and Deep Space</title>
+<meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft and discover the universe through telescope observations.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="assets/stars.webp" as="image">
+<link rel="preload" href="assets/textures/sun.jpg" as="image">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="science.css">
+<link rel="preload" as="font" href="assets/Roboto.ttf" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<main id="space" aria-label="Interactive solar system">
+ <canvas id="sky" aria-hidden="true"></canvas>
+ <canvas id="system" aria-label="3D orbit map. Drag to rotate and scroll to zoom. Select an object to visit it."></canvas>
+ <canvas id="planetGPU" hidden aria-hidden="true"></canvas>
+ <div id="craft"></div>
+ <div id="labels" aria-label="Objects in view"></div>
+ <div id="moonLabels"></div>
+ <div id="callouts" hidden><span>Shadow</span><span>Lensed disk</span><span>Hot gas</span></div>
+</main>
+<div class="shade"></div>
+<header>
+ <div class="left row">
+  <button id="brand" aria-label="Orrery home" title="Return to the solar system"><img src="assets/mark.svg" alt="">ORRERY</button>
+  <span class="divider"></span>
+  <button id="systemTitle" class="textbtn" aria-label="Choose a destination"><span>Solar System</span><i data-i="down"></i></button>
+ </div>
+ <div class="atlasNav"><button id="mapUniverse">Universe map</button><button id="voyage">Expedition</button></div>
+ <button class="search glass" id="search" aria-label="Search objects" title="Search objects (/)"><i data-i="search"></i><span>Search objects</span><kbd>/</kbd></button>
+ <nav aria-label="Main">
+  <button class="textbtn" id="explore" title="Explore the atlas"><i data-i="compass"></i><span>Explore</span></button>
+  <button class="textbtn" id="researchBtn" title="Project research, data and performance" aria-label="Research"><i data-i="book"></i><span>Research</span></button>
+  <button class="textbtn" id="layers" title="Map layers"><i data-i="layers"></i><span>Layers</span></button>
+  <span class="divider"></span>
+  <button class="icon" id="help" aria-label="Controls and sources" title="Controls and sources"><i data-i="help"></i></button>
+  <button class="icon" id="screen" aria-label="Fullscreen" title="Fullscreen"><i data-i="expand"></i></button>
+ </nav>
+</header>
+<div id="maptools" class="stack">
+ <div id="angles" class="glass stack buttons"><button class="icon" id="rotateMap" title="Auto-orbit 360°" aria-label="Auto-orbit 360°" aria-pressed="false"><i data-i="spin"></i></button><button class="icon" id="camera" title="Camera controls, share and save" aria-label="Camera controls">360°</button></div>
+ <div class="glass stack buttons">
+  <button class="icon" id="zoomin" title="Zoom in (+)" aria-label="Zoom in"><i data-i="plus"></i></button>
+  <button class="icon" id="zoomout" title="Zoom out (-)" aria-label="Zoom out"><i data-i="minus"></i></button>
+ </div>
+ <div class="glass stack buttons">
+  <button class="icon" id="overhead" title="Toggle top view (V)" aria-label="Toggle top view"><i data-i="tilt"></i></button>
+  <button class="icon" id="reset" title="Reset camera (R)" aria-label="Reset camera"><i data-i="target"></i></button>
+ </div>
+</div>
+<div id="bookmarks">
+ <button id="blackhole" title="Black hole and time dilation"><img src="assets/horizon.svg" alt=""><span>Black hole</span></button>
+ <button id="pulsar" title="Pulsar and pulse profile"><img src="assets/pulse.svg" alt=""><span>Pulsar</span></button>
+ <button id="collision" title="Simulate a galaxy collision"><img src="assets/pair.svg" alt=""><span>Galaxy collision</span></button>
+ <button id="fleet" title="Spacecraft and spacesuits"><img src="assets/fleet/webb.png" alt=""><span>Spacecraft</span></button>
+ <button id="flights" title="Replay mission trajectories"><i data-i="route"></i><span>Trajectories</span></button>
+ <button id="compare" title="Compare worlds and measure distance"><i data-i="compare"></i><span>Compare</span></button>
+ <button id="nasa" title="Official NASA Eyes interactives"><i data-i="orbit"></i><span>NASA Eyes</span></button>
+</div>
+<button id="meter" title="Rendering options" aria-label="Rendering options"><canvas width="234" height="56"></canvas></button>
+<button id="tracking" hidden class="glass" title="Stop following"></button>
+<button id="tour" class="glass"><i data-i="route"></i>Guided tour</button>
+<button id="scale" title="Display scale and accuracy"><i data-i="info"></i><span>Illustrative scale</span></button>
+<section id="timeline" aria-label="Simulation time" class="glass">
+ <button id="calendar" title="Set date and time"><i data-i="calendar"></i><span><b id="date"></b><small id="utc"></small></span></button>
+ <span class="divider"></span>
+ <div class="row" id="transport">
+   <button class="icon" id="rev" title="Run backward. Press again to speed up" aria-label="Run backward"><i data-i="rewind"></i></button>
+   <button class="icon" id="play" title="Pause (space)" aria-label="Pause"><i data-i="pause"></i></button>
+   <button class="icon" id="fwd" title="Run forward. Press again to speed up" aria-label="Run forward"><i data-i="fast"></i></button>
+ </div>
+ <button id="speed" title="Change simulation rate"><span>1 hr/sec</span><i data-i="down"></i></button>
+ <span class="divider"></span>
+ <button id="now" title="Return to current time"><i data-i="clock"></i>Now</button>
+</section>
+<div id="focusnav" hidden>
+ <button class="glass" id="back"><i data-i="solar"></i>Solar System</button>
+ <button class="icon glass" id="spin" title="Toggle auto-rotation" aria-label="Auto-rotation"><i data-i="spin"></i></button>
+ <button class="icon glass" id="settings" title="View options" aria-label="View options"><i data-i="sliders"></i></button>
+</div>
+<div id="diskbar" class="glass" hidden>
+ <button id="running" class="icon" aria-label="Pause disk"></button>
+ <button id="flow" title="Change disk speed">1×</button><span class="divider"></span>
+ <button id="lens" class="active" title="Toggle gravitational lensing"><i data-i="orbit"></i><span>Lensing</span></button>
+ <button id="annotate" title="Toggle labels"><i data-i="tag"></i><span>Labels</span></button>
+ <button id="cinema" title="Toggle immersive view"><i data-i="expand"></i><span>Immersive</span></button>
+ <button id="restoreAngle" class="icon" title="Reset view" aria-label="Reset view"><i data-i="target"></i></button>
+</div>
+<section id="info" class="glass" hidden aria-label="Object details"></section>
+<div id="veil" hidden></div>
+<div id="panel" class="glass" role="dialog" aria-label="Menu" hidden></div>
+<div id="toast" role="status"></div>
+<section id="replay" aria-label="Trajectory replay" hidden>
+ <canvas id="trajectory" aria-label="Drag to tilt the orbital plane. Scroll to zoom."></canvas>
+ <div class="obsBar"><button id="leaveReplay"><img src="assets/mark.svg" alt="">Solar System</button><select id="trackList" aria-label="Select trajectory"></select>
+ <button class="soft" id="trackModel"><i data-i="cube"></i><span>Inspect model</span></button></div>
+ <div id="trackHeader"><span class="kicker">Trajectory replay</span><h2 id="trackTitle"></h2><small id="rangeDates"></small></div>
+ <div id="telemetry"><div>From Sun<b id="pathRange"></b></div><div>Speed<b id="pathSpeed"></b></div><div>Light to Sun<b id="pathTime"></b></div></div>
+ <div class="buttons stack glass" id="trackTools"><button class="icon" aria-label="Zoom closer" id="nearer"><i data-i="plus"></i></button><button class="icon" aria-label="Zoom out of trajectory" id="farther"><i data-i="minus"></i></button><button class="icon" aria-label="Recenter trajectory" id="recenter"><i data-i="target"></i></button></div>
+ <div id="flightFoot"><div class="glass" id="flightBar"><button class="icon" id="runPath"></button><b id="pathDate"></b><input type="range" id="along" min="0" max="10000" aria-label="Replay date"><button id="trackRate" title="Playback speed"></button><button id="lockOn"><i data-i="target"></i>Follow</button></div>
+ <small>Interpolated <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">JPL Horizons</a> data · TDB dates · Enlarged bodies</small></div>
+</section>
+<section id="observatory" hidden>
+ <div class="obsBar"><button id="returnOrrery"><img src="assets/mark.svg" alt="">Orrery</button>
+ <select aria-label="Choose NASA experience" id="experiences"></select>
+ <a id="external" target="_blank" rel="noopener noreferrer">Open at NASA</a>
+ <button id="leaveNasa" aria-label="Close NASA Eyes" class="icon"><i data-i="close"></i></button></div>
+ <div id="nasaFrame"></div>
+</section>
+<section id="science" hidden aria-label="Deep space laboratory"></section>
+<noscript>Orrery needs JavaScript to display the interactive solar system.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

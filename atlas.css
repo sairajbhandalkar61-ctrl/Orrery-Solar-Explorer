@@ -1,0 +1,150 @@
+@font-face{font-family:Roboto;src:url(assets/Roboto.ttf) format("truetype");font-weight:100 900;font-display:swap}
+:root{--type:"Helvetica Neue",Roboto,Arial,sans-serif;--aqua:#8fe1ef;--dim:#acbbcb;--line:#adc2d52e;font-family:var(--type)}
+body,body :is(h1,h2,h3,h4,span,button,p,small,label,summary,b,strong,output,select,input,kbd,a,table,td,th,div){font-family:var(--type)!important}
+body{font-weight:400;font-variant-numeric:tabular-nums}
+h1,h2,h3,#science h1,#info h1,.scGallery span,.scPaper h2{font-weight:300;letter-spacing:-.026em}
+body strong,body b{font-weight:500}body p,#scContent p{line-height:1.6;font-weight:350;color:#c9d1dc}
+#science .kicker,.kicker,#info .kicker{letter-spacing:.17em;font-weight:400;font-size:.75rem}
+body{background:#010309}
+.glass,.scBench,.scReports article,.scGallery button{border-color:#c5dff423;background:#080f19d9;box-shadow:0 6px 26px #0003}
+body #brand,#scBack strong{font-size:1.29rem;font-weight:300;letter-spacing:.21em}
+#brand img,#scBack img{filter:grayscale(1);width:40px}
+#systemTitle{color:#d6e1ed}
+header .search{position:static;order:1;transform:none;width:38px;height:38px;padding:0;border:0;box-shadow:none;background:none;backdrop-filter:none;justify-content:center;color:white;margin-left:auto}
+#search span,#search kbd{display:none}
+header nav{order:2;gap:15px}
+header :is(.textbtn,#search){font-weight:350;letter-spacing:.014em}
+header nav .textbtn span{font-size:15px}
+header .search svg{width:21px}
+#researchBtn svg,header nav .textbtn svg{color:#d1e2ee}
+.atlasNav{position:absolute;left:49%;transform:translateX(-50%);display:flex;gap:32px;align-items:center}
+.atlasNav button{height:43px;font-size:1rem;font-weight:350;letter-spacing:.04em;color:#edf3fa}
+.atlasNav button:hover{color:var(--aqua)}
+.atlasNav:before{content:'';width:1px;height:15px;background:var(--line);position:absolute;left:52%}
+#bookmarks{top:max(91px,11vh);gap:1px}
+#bookmarks button,#bookmarks button:hover{font-weight:350;letter-spacing:.025em;color:#dbe2ea;min-width:0;justify-content:flex-start;padding:0 10px 0 0;border:0;background:none}
+#bookmarks button:hover{color:#9af3ff;text-shadow:0 0 14px #7edaff}
+#bookmarks button svg{height:19px;color:#c6dfef}
+#bookmarks button img{filter:brightness(1.14)}
+#labels .tag{font-size:1rem;color:#fff;letter-spacing:.025em;font-weight:400}
+#maptools .buttons,#timeline,#tour{backdrop-filter:none;background:#060c15e6}
+#maptools .buttons{border-radius:9px}
+#camera{font-size:.8rem}
+#rotateMap[aria-pressed=true]{color:var(--aqua);background:#163b48}
+#timeline{border-radius:14px}
+#tour{border-radius:9px}
+#planetGPU{position:absolute;left:0;top:0;pointer-events:none}
+#meter{position:absolute;right:var(--edge);bottom:calc(max(env(safe-area-inset-bottom) + 20px,4vh) + 52px)}
+#meter canvas{width:111px;height:26px}
+body.focus #angles,body.focus #meter{display:none}
+.scNav{background:#040810}.scTabs{gap:clamp(12px,1.55vw,32px)}
+.scTabs button{font-weight:350;letter-spacing:.02em}
+.scTabs button svg{display:none}
+.scNav .scTabs{scrollbar-width:thin;scrollbar-color:#7ba7bb40 transparent}
+.scNav #scBack strong{font-size:1.08rem}
+.scSide{background:linear-gradient(160deg,#0d131d,#050911)}
+.scSide h1{font-size:clamp(2.2rem,3vw,3.3rem)}
+#science .scPaper h1{font-size:clamp(2.5rem,4.6vw,4.7rem)}
+.scReports article,.scBench,.scLink,.scGallery button{border-radius:7px}
+#scContent{scrollbar-width:thin;scrollbar-color:#485265 #06090e}
+@media(max-width:1270px){header nav .textbtn span{display:none}.atlasNav{left:51%}header nav .textbtn{width:36px}#bookmarks button{padding:0}}
+@media(max-width:1050px){#bookmarks button{justify-content:center}#labels .tag{font-size:.9rem}.atlasNav{gap:20px}.atlasNav button{font-size:.93rem}.scNav{gap:14px}.scNav #scBack img{width:34px}.scTabs{gap:20px}}
+@media(max-width:958px){#systemTitle,.left .divider{display:none}#meter{display:none}.atlasNav{left:44%}}
+@media(max-width:800px){.atlasNav{gap:13px}.atlasNav:before{display:none}.atlasNav button{font-size:.84rem}header nav{gap:7px}header{gap:5px}.scTabs button{font-size:.86rem}}
+@media(max-width:700px),(max-height:590px){#brand img{width:31px}body #brand{font-size:.98rem;gap:5px}#labels .tag{font-size:.78rem}#bookmarks{top:62px;gap:1px}#bookmarks button{height:34px}#bookmarks button:hover{justify-content:center}#bookmarks button span{display:none}.atlasNav{position:fixed;top:53px;left:50%;gap:21px}.atlasNav button{height:31px;letter-spacing:.01em}.atlasNav button:after{content:'↗';color:#b6e5f4;margin-left:-4px}body.focus .atlasNav{display:none}#tour{font-size:0;gap:0;width:36px;justify-content:center}#timeline{border-radius:12px}#maptools{gap:4px}#maptools .buttons button{width:35px}#camera{font-size:.74rem}.scNav{padding:0 10px;gap:8px}.scNav #scBack img{width:25px}}
+@media(max-width:375px){#maptools .buttons button{width:31px}header nav{gap:2px}.atlasNav{gap:12px}header nav .textbtn{width:30px}#brand img{width:27px}}
+@media(max-height:590px){.atlasNav{display:none}}
+
+.cosmos,.voyage{position:relative;overflow:hidden;isolation:isolate;background:#020407}
+.cosmos:before,.voyage:before{position:absolute;inset:0;content:'';background:url(assets/stars.webp) center/cover;opacity:.17;z-index:-1}
+.cosmos:before{opacity:.05}
+#cone,#vCanvas{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none;display:block}
+.mapHead{position:absolute;top:20px;left:var(--edge);pointer-events:none;text-shadow:0 1px 8px #05090e}
+.mapHead h1{font-size:clamp(1.8rem,3.1vw,3.25rem);margin:5px 0;font-weight:250}
+#number{font-size:.85rem;color:#aeb9c6}
+.coneFoot,#vHUD,#vFoot,#vDots,.vAction,.refToolbar,.vTag,#vLog{display:flex;align-items:center;gap:12px}
+.coneFoot{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(89%,540px);padding:6px 18px;border:1px solid var(--line);border-radius:32px;background:#0b1420ee}
+.coneFoot input{flex:1}.coneFoot output{font-size:.85rem}.coneFoot button{color:#87eef8;padding:5px}
+#objectCard{font-size:.9rem;background:#0004;border:1px solid var(--line);padding:15px;line-height:1.56;border-radius:8px;color:#cfdfeb}
+#objectCard h3{margin:10px 0}
+#objectCard a{display:inline-block;margin-top:11px}
+.voyage{height:100%;background:radial-gradient(ellipse at right,#06112688,transparent 72%),#02040a}
+.voyage:before{opacity:.7}
+#vSpace{position:absolute;inset:0 0 0 34%;overflow:hidden}
+#vRender{position:absolute;inset:0;display:grid;place-items:center}
+#vRender canvas{position:absolute;inset:0;max-width:100%;max-height:100%}
+#vRender.nebula{background:url(assets/observations/carina.jpg) center/cover;mask-image:linear-gradient(90deg,transparent,#000 25%)}
+#vText,#vPopup{position:absolute;top:46%;transform:translateY(-50%);left:5%;width:34%;padding:12px 0;text-shadow:0 1px 8px #000}
+#vText h1{font-size:clamp(2.4rem,5.4vw,6rem);font-weight:230;line-height:1.04;margin:14px 0 20px}
+#scContent #vText p{max-width:438px;color:#d2dae5;font-size:clamp(1rem,1.26vw,1.27rem);font-weight:320;line-height:1.58}
+.vAction{border-bottom:1px solid var(--aqua);color:var(--aqua);padding:12px 1px;margin-top:15px;font-size:1rem}
+#vHUD{position:absolute;left:5%;top:24px;right:4%;gap:20px;text-shadow:0 1px 5px #000}
+#vHUD button{color:#e5e8f3;font-size:.87rem;height:37px}
+#vHUD #scan{margin-left:auto;color:#92f4fc}
+#vHUD svg{width:19px}
+#vFoot{position:absolute;left:5%;right:5%;bottom:4%;justify-content:space-between;background:#0002}
+#vFoot button:disabled,#vDetail button:disabled{opacity:.3;cursor:default}
+#vDots{flex:1;gap:7px}
+#vDots button{flex:1;height:40px;justify-content:center;position:relative;font-size:.85rem;color:var(--aqua);min-width:8px;padding-bottom:14px}
+#vDots button.current{min-width:max-content}
+#vDots button:after{content:'';position:absolute;bottom:0;right:0;left:0;height:2px;background:#ffffff40}
+#vDots button.visited:after{background:#92acba}
+#vDots .current:after,#vDots button:hover:after{background:var(--aqua);box-shadow:0 0 9px #78ffffaa}
+#vTargets{position:absolute;inset:0;pointer-events:none}
+.vTag{position:absolute;top:28%;left:14%;padding:9px 13px;border:1px solid #a8e8ff7a;border-radius:22px;pointer-events:auto;background:#040712de;font-size:.86rem}
+.vTag:before{content:'';width:7px;height:7px;border-radius:50%;background:#9ff4ff;box-shadow:0 0 12px #44eefa}
+.vTag+.vTag{top:64%;right:12%;left:auto}
+.vTag.collected{color:#9ff8f8}.vTag.collected:before{background:#8af59d}
+#vMessage{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);width:min(90%,530px);border:1px solid var(--line);background:#071222ee;padding:14px 18px;border-radius:12px;line-height:1.5;font-size:.95rem;pointer-events:none}
+#vModal{position:absolute;inset:0;overflow:auto;background:#000b;z-index:4}
+.logCard{width:min(95%,670px);margin:3vh auto;padding:clamp(18px,4vw,40px);background:#090f1a;border:1px solid var(--line);border-radius:12px}
+.logCard h2,#vPopup h2{font-size:2.1rem;margin:12px 0}
+.logCard #vClose,#endAct{float:right}
+#science .logCard #pilot{background:#050912;border:1px solid var(--line);padding:12px;height:42px;border-radius:6px;width:min(100%,220px)}
+#vDetail input{width:100%;margin:12px 0}
+#vPopup{background:#050a15bf;padding:20px;max-height:83%;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.voyage.submode :is(#vText,#vFoot,#vHUD){display:none}
+.voyage.flight #vSpace{left:0}
+.voyage.flight #vPopup{top:12px;left:15px;transform:none;width:min(560px,85%);padding:12px}
+#scContent .voyage.flight p{font-size:.78rem}
+.refView{height:100%;display:flex;flex-direction:column}
+.refToolbar{padding:10px var(--edge);justify-content:space-between}
+.refToolbar a{font-size:.88rem;white-space:nowrap}
+#refArea{flex:1;display:flex;flex-direction:column}
+#scContent #refArea p{font-size:.85rem;padding:0 var(--edge) 9px}
+#refArea iframe{border:none;width:100%;flex:1;background:#020407}
+@media(max-width:760px){
+ .mapHead{top:10px;left:15px}.mapHead h1{font-size:1.52rem;margin:0 0 2px}
+ #number{font-size:.75rem}.mapHead .kicker{display:none}
+ .coneFoot{bottom:12px;gap:5px;padding:4px 9px}
+ #vText,#vPopup{width:100%;top:51%;transform:none;left:0;max-height:39%;overflow:auto;padding:12px 20px 20px}
+ #vText h1{font-size:2.55rem;margin:5px 0 7px}#vText .vAction{margin-top:3px;padding:8px 0}
+ #vSpace{inset:51px 0 48%}
+ #vHUD{top:8px;gap:13px}
+ #vHUD kbd{display:none}
+ #vHUD button,#vDots button{font-size:.78rem}
+ #vFoot{bottom:12px;left:7px;right:7px;gap:1px}
+ #vMessage{bottom:8%}
+ .voyage.submode #vSpace{top:0}
+ .voyage.flight #vSpace{bottom:0}
+ .voyage.submode #vPopup{max-height:49%}
+ .vTag{left:4%;font-size:.8rem}.vTag+.vTag{right:4%}
+ #refPick{max-width:59%}
+}
+@media(max-height:580px){#vHUD{top:5px}#vText,#vPopup{left:3%;top:15%;transform:none;width:42%;max-height:68%;overflow:auto}#vText h1{font-size:2rem;margin:4px 0}#vSpace{inset:0 0 0 40%}#vFoot{bottom:5px}.voyage.flight #vSpace{left:0}}
+
+.atlasStats{margin:24px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:20px 0;border-block:1px solid var(--line)}
+.atlasStats strong{display:block;font-weight:270;color:#9be3fa;font-size:clamp(1.7rem,3vw,2.4rem)}
+#scContent .report .subhead{font-size:1.12rem}
+.report h3{font-weight:400}
+.orbitRows{margin:20px 0}
+.orbitRows>div{display:grid;grid-template-columns:86px 1fr 225px;gap:15px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.orbitRows b{text-align:right;font-size:.9rem;font-weight:400}
+.orbitRows i{display:block;margin:5px 0;height:5px;min-width:1px;background:#748095}
+.orbitRows i+i{background:#78d7df}
+@media(max-width:660px){.atlasStats{grid-template-columns:1fr 1fr}.orbitRows>div{grid-template-columns:82px 1fr;gap:3px}.orbitRows b{grid-column:span 2}.scNav .scTabs{gap:15px}}
+
+.orbitMethod{display:flex;gap:7px;justify-content:space-between;align-items:center;font-size:.91rem;margin-top:16px}
+.orbitMethod select{font:inherit;padding:7px;background:#0d192a;border:1px solid var(--line);border-radius:6px;max-width:50%}
+@media(min-width:761px){.voyage:not(.flight) #vCanvas,.voyage:not(.flight) #vRender{mask-image:linear-gradient(90deg,transparent,#000 12%)}}
+@media(max-width:760px) and (min-height:581px){.voyage:not(.flight) #vCanvas,.voyage:not(.flight) #vRender{mask-image:linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent)}}
