@@ -34,11 +34,11 @@ const stars=Array.from({length:4800},()=>[random(),random(),random()**5+.2,rando
 const textures=[],thumbs=[],sprites=[]
 let rings,starfield
 function ringSurface(im){
- const pix=imageData(im),out=surface(1536),ctx=out.getContext('2d'),data=ctx.createImageData(1536,1536)
- for(let y=0;y<1536;y++)for(let x=0;x<1536;x++){
-  let r=Math.hypot(x-768,y-768)/768*2.34,f=(r-1.232)/1.099
+ const pix=imageData(im),out=surface(768),ctx=out.getContext('2d'),data=ctx.createImageData(768,768)
+ for(let y=0;y<768;y++)for(let x=0;x<768;x++){
+  let r=Math.hypot(x-384,y-384)/384*2.34,f=(r-1.232)/1.099
   if(f<0||f>=1) continue
-  let j=4*(y*1536+x),k=4*(Math.floor(pix.height/2)*pix.width+Math.floor(f*pix.width))
+  let j=4*(y*768+x),k=4*(Math.floor(pix.height/2)*pix.width+Math.floor(f*pix.width))
   for(let q=0;q<3;q++)data.data[j+q]=pix.data[k+q]*1.1
   data.data[j+3]=Math.min(255,pix.data[k+3]*1.1)
  }
@@ -99,11 +99,11 @@ function glow(ctx,r,color,stops){
  ctx.fillStyle=grad;ctx.fillRect(-r,-r,2*r,2*r)
 }
 function corona(){
- let cv=surface(1200),ctx=cv.getContext('2d');ctx.translate(600,600)
+ let cv=surface(640),ctx=cv.getContext('2d');ctx.scale(640/1200,640/1200);ctx.translate(600,600)
  ctx.globalCompositeOperation='lighter'
  glow(ctx,600,'255,73,5',[[0,.85],[.28,.57],[.38,.24],[.5,.1],[.8,.02],[1,0]])
  glow(ctx,290,'255,126,10',[[0,1],[.55,.62],[.6,.21],[.68,.09],[1,0]])
- for(let j=0;j<7200;j++){
+ for(let j=0;j<2500;j++){
   let a=random()*TAU,wave=.35+.4*Math.abs(sin(8*a)+.66*cos(17*a)+.37*sin(34*a))
   let len=(random()**4*84+12)*wave
   ctx.save();ctx.rotate(a)
@@ -120,14 +120,14 @@ function corona(){
  }
  return cv
 }
-const flare=corona()
+let flare
 function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false){
  if(r<=0)return
  ctx.save();ctx.translate(x,y)
  let angle=obliquity[i]
  ctx.rotate(angle)
  if(i===0){
-  ctx.save();ctx.rotate(spin*.16+time*.00002);ctx.drawImage(flare,-r*3.75,-r*3.75,r*7.5,r*7.5);ctx.restore()
+  ctx.save();ctx.rotate(spin*.16+time*.00002);ctx.drawImage(flare??=corona(),-r*3.75,-r*3.75,r*7.5,r*7.5);ctx.restore()
   glow(ctx,r*1.26,'255,188,68',[[0,1],[.78,.8],[.83,.26],[1,0]])
  }else if(i===3)glow(ctx,r*1.45,'51,157,255',[[0,.45],[.65,.33],[.78,.08],[1,0]])
  let ringHeight=sin(lat+.35)
@@ -135,11 +135,11 @@ function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false){
   if(!rings||Math.abs(ringHeight)<.02)return
   let h=Math.abs(ringHeight)*r*2.34
   let m=reverse===(ringHeight>0)?1:0
-  ctx.drawImage(rings,0,m*768,1536,768,-2.34*r,(m-1)*h-.35,r*4.68,h+.7)
+  ctx.drawImage(rings,0,m*384,768,384,-2.34*r,(m-1)*h-.35,r*4.68,h+.7)
  }
  if(i===6)band(false)
  if(textures[i]){
-  let n=inspect?(window.fastDisplay?(r>220?512:384):window.maxDetail?(r>340?1152:r>230?928:720):r>250?736:544):r>100?360:r>50?224:r>24?144:80
+  let n=inspect?(window.fastDisplay?(r>220?512:384):window.maxDetail?(r>340?1152:r>230?928:720):r>250?736:544):r>100?320:r>52?176:r>27?108:r>14?72:44
   let g=thumb?makeGlobe(134):sprites[i]
   if(!g||g.n!==n&&!thumb){
    if(inspect)for(let k=0;k<sprites.length;k++)if(sprites[k]?.n>=512&&k!==i)sprites[k]=null
@@ -167,28 +167,41 @@ function thumb(i){
  thumbs[i]=c.toDataURL()
  document.querySelectorAll('[data-thumb="'+i+'"]').forEach(x=>x.src=thumbs[i])
 }
-export const preview=i=>thumbs[i]||'assets/mark.svg'
-const loading=new Set
-export function texture(i){
- if(loading.has(i))return
- loading.add(i)
- load('textures/'+world[i].toLowerCase()+'.jpg',im=>{textures[i]=imageData(im);thumb(i)})
+let version=0
+const small=[],hdMaps=new Map(),requested=new Set(),pending=new Set()
+function install(i,map){
+ textures[i]=map;sprites[i]=null;version++
+ if(requested.has(i)&&!thumbs[i])thumb(i)
 }
-worldIds.slice(0,10).forEach(texture)
-load('textures/rings.png',im=>{rings=ringSurface(im);if(textures[6])thumb(6)})
-// Remove the blue pedestal once, keeping faint structure and bright stars.
-function monochromeSky(im){
- const width=Math.min(im.width,innerWidth<=700?2048:3072)
- const tile=surface(width,width/2),pen=tile.getContext('2d')
- pen.drawImage(im,0,0,width,width/2)
- const pixels=pen.getImageData(0,0,width,width/2),d=pixels.data
- for(let k=0;k<d.length;k+=4){
-  const light=.22*d[k]+.7*d[k+1]+.08*d[k+2]
-  d[k]=d[k+1]=d[k+2]=Math.max(0,light-7)
- }
- pen.putImageData(pixels,0,0)
- return tile
+function sheet(name,ids,cols,width){
+ if(pending.has(name))return
+ pending.add(name)
+ const h=width/2,ctx=surface(width,h).getContext('2d',{willReadFrequently:true})
+ const image=load('textures/'+name+'.webp',im=>ids.forEach((i,k)=>{
+  ctx.drawImage(im,k%cols*width,Math.floor(k/cols)*h,width,h,0,0,width,h)
+  small[i]=ctx.getImageData(0,0,width,h)
+  if(!hdMaps.has(i))install(i,small[i])
+ }))
+ image.onerror=()=>{pending.delete(name);ids.forEach(i=>texture(i,true))}
 }
+export function preview(i){
+ requested.add(i)
+ if(!thumbs[i]&&textures[i])thumb(i)
+ return thumbs[i]||'assets/mark.svg'
+}
+export function texture(i,detail=false){
+ if(i>=15)sheet('moons',worldIds.slice(10),3,384)
+ if(!detail||pending.has(i))return
+ if(hdMaps.has(i)){hdMaps.delete(i);hdMaps.set(i,true);return}
+ pending.add(i)
+ const img=load('textures/'+world[i].toLowerCase()+'.jpg',im=>{
+  pending.delete(i);hdMaps.set(i,true);install(i,imageData(im))
+  if(hdMaps.size>3){const old=hdMaps.keys().next().value;hdMaps.delete(old);install(old,small[old])}
+ })
+ img.onerror=()=>pending.delete(i)
+}
+sheet('overview',worldIds.slice(0,10),2,512)
+load('textures/rings.png',im=>{rings=ringSurface(im);version++;if(thumbs[6])thumb(6)})
 let starTile
 function sky(ctx,w,h,ang,el,show){
  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)
@@ -211,7 +224,7 @@ function sky(ctx,w,h,ang,el,show){
   starTile=surface(ctx.canvas.width,ctx.canvas.height)
   const pen=starTile.getContext('2d')
   pen.scale(starTile.width/w,starTile.height/h)
-  const count=stars.length*Math.min(1,Math.sqrt(w*h/1130000))
+  const count=stars.length*(window.lowPower?.36:.68)*Math.min(1,Math.sqrt(w*h/1130000))
   for(let i=0;i<count;i++){
    const [u,v,size,alpha]=stars[i]
    let x=u*w,y=v*h
@@ -262,8 +275,8 @@ export function renderer(state,choose){
   const shortSide=vertical?width:height,longSide=vertical?height:width
   homeTilt=compact()?Math.asin(clamp(shortSide/longSide-.09,.32,.78)):tilt
   if(defaultView){elev=homeTilt;if(snap)snap.e=homeTilt}
-  orbitCache=[];beltKey='';starTile=null
-  const dpr=Math.min(window.fastDisplay?(compact()?2:1.25):3,window.maxDetail?Math.max(1.5,devicePixelRatio):devicePixelRatio,window.maxDetail?2.5:2,Math.sqrt(8500000/(w*h)))
+  version++;orbitCache=[];beltKey='';starTile=null
+  const dpr=Math.min(window.lowPower?1:3,window.fastDisplay?(compact()?2:1.25):3,window.maxDetail?Math.max(1.5,devicePixelRatio):devicePixelRatio,window.maxDetail?2.5:2,Math.sqrt(8500000/(w*h)))
   for(let c of [canvas,back]){
    c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px'
    c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)
@@ -273,13 +286,14 @@ export function renderer(state,choose){
  }
  resize();window.addEventListener('resize',resize)
  if(window.ResizeObserver)new ResizeObserver(()=>{if(space.clientHeight!==h||space.clientWidth!==w)resize()}).observe(space)
- document.fonts?.ready.then(measureLabels)
- load('stars.webp',im=>{starfield=monochromeSky(im);prevSky=''})
+ document.fonts?.ready.then(()=>{measureLabels();version++})
+ load('sky.webp',im=>{starfield=im;prevSky='';version++})
  function detailFrame(){
   const {left,right,detailTop,detailBottom}=bounds
   const end=sideways()?right-w*.37-8:right
   return {x:(left+end)/2,y:(detailBottom+detailTop)/2,width:end-left,height:Math.max(60,detailBottom-detailTop)}
  }
+ let lastStill='',pathStamp=''
  function frame(time){
   let dt=Math.min(.18,(time-last)/1000);last=time
   if(state.playing)elapsed+=dt
@@ -297,9 +311,21 @@ export function renderer(state,choose){
   phaseLight=state.light??.64
   if(state.index>=0&&state.index!==14&&state.auto&&fly>.85&&!snap&&!ptrs.size&&!state.group)spin+=dt*.128
   if(Math.abs(state.zoom-zoom)<.0002)zoom=state.zoom
+  const still=!state.playing&&!spinning&&!snap&&!ptrs.size&&!state.showCraft&&zoom===state.zoom&&
+    (state.index<0?fly===0:fly===1&&!state.auto)&&!state.overlay
+  const key=still?[state.date,state.index,version,yaw,elev,panX,panY,spin,latitude,zoom,hover,state.group,displayScale,state.perspective,state.follow,state.syncSpin,state.light,...Object.values(state.flags)].join():''
+  if(key&&key===lastStill)return
+  lastStill=key
   let sk=[Math.round(yaw*1100),Math.round(elev*900),state.flags.stars]
   if(sk.join()!==prevSky){prevSky=sk.join();sky(bg,w,h,yaw,elev,state.flags.stars)}
   ctx.clearRect(0,0,w,h)
+  if(state.experiment){
+   if(!beltLayer.hidden)beltLayer.hidden=true
+   for(const l of labels)if(!l.hidden)l.hidden=true
+   hd.hidden=true
+   ctx.save();state.experiment(ctx,w,h);ctx.restore()
+   return
+  }
   let orbitAngle=portrait?1.47:roll
   let t=sin(elev)
   let ox=w/2+panX,oy=(portrait?(h-90)*.5:h*.475)+panY
@@ -335,10 +361,18 @@ export function renderer(state,choose){
   }
   let earth=positions[3],ma=day*TAU/27.3217+2
   positions[9]=[earth[0]+cos(ma)*43*sizing,earth[1]+sin(ma)*34*sizing,earth[2]+10]
-  const showBelt=focus<1&&state.flags.asteroids&&!displayScale
+  const showBelt=focus<1&&(state.flags.orbits||state.flags.asteroids&&!displayScale)
+  const moving=spinning||snap||ptrs.size||state.zoom!==zoom
+  const stamp=[canvas.width,canvas.height,w,h,ox,oy,yaw,elev,mag,orbitAngle,state.perspective,displayScale,!!moving,
+    state.flags.orbits,state.flags.asteroids,hover,Math.round(day*Math.max(.35,mag)*35),version].join()
   if(beltLayer.hidden===showBelt)beltLayer.hidden=!showBelt
-  if(focus<1){
-   ctx.save();ctx.globalAlpha=1-focus
+  if(showBelt&&beltLayer.style.opacity!==String(1-focus))beltLayer.style.opacity=1-focus
+  if(showBelt&&stamp!==pathStamp){
+   pathStamp=stamp
+   if(beltLayer.width!==canvas.width||beltLayer.height!==canvas.height){beltLayer.width=canvas.width;beltLayer.height=canvas.height}
+   const ctx=beltLayer.getContext('2d')
+   ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);ctx.clearRect(0,0,w,h)
+   ctx.save()
    if(state.flags.orbits){
     const pathKey=[Math.round(day/7),displayScale,mag,ox,oy,yaw,elev,orbitAngle,state.perspective].join(',')
     orbs.forEach((o,j)=>{
@@ -377,23 +411,19 @@ export function renderer(state,choose){
    if(state.flags.asteroids&&!displayScale){
     // Reuse the belt until the outer edge has moved by a fraction of a pixel.
     const theta=day*TAU/1690
-    const key=[canvas.width,canvas.height,w,h,ox,oy,yaw,elev,mag,orbitAngle,state.perspective,!!(spinning||snap||ptrs.size||state.zoom!==zoom),Math.round(theta*2000*mag)].join(',')
-    if(key!==beltKey){
-     const moving=spinning||snap||ptrs.size||state.zoom!==zoom
-     beltKey=key
-     if(beltLayer.width!==canvas.width||beltLayer.height!==canvas.height){beltLayer.width=canvas.width;beltLayer.height=canvas.height}
-     const ctx=beltLayer.getContext('2d')
-     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);ctx.clearRect(0,0,w,h)
-     const ct=cos(theta),sn=sin(theta)
-    for(let j=0;j<belt.length;j+=moving?4:1){
-     let [u,v,z,size,alpha]=belt[j],[x,y]=project(u*ct-v*sn,u*sn+v*ct,z)
+    const ct=cos(theta),sn=sin(theta)
+    const stride=window.lowPower?(moving?10:3):moving?4:1
+    const bins=Array.from({length:16},()=>new Path2D())
+    for(let j=0;j<belt.length;j+=stride){
+     const [u,v,z,size,alpha]=belt[j],[x,y]=project(u*ct-v*sn,u*sn+v*ct,z)
      if(x<0||x>w||y<0||y>h)continue
-     let r=Math.max(.48,size*sizing)
-     ctx.globalAlpha=alpha*(moving?.8:mob?.44:.58)
-     ctx.fillStyle=j%3?'#a7b3c7':'#dcbfa7';ctx.fillRect(x,y,r,r)
+     const r=Math.max(.48,size*sizing)
+     bins[(j%3?8:0)+Math.min(7,Math.floor(alpha*8))].rect(x,y,r,r)
     }
-    }
-    if(beltLayer.style.opacity!==String(1-focus))beltLayer.style.opacity=1-focus
+    bins.forEach((path,i)=>{
+     ctx.globalAlpha=((i%8+.5)/8)*(moving?.8:mob?.44:.58)
+     ctx.fillStyle=i>7?'#b6b6bc':'#dcbfa7';ctx.fill(path)
+    })
    }
    ctx.restore()
   }
@@ -430,10 +460,11 @@ export function renderer(state,choose){
    }
   }
   ctx.globalAlpha=1
+  if(!focus)state.overlay?.(ctx,positions,project,mag,day,displayScale)
   let used=[]
   const margin=mob?6:7,lo=mob?bounds.top+17:85,hi=mob?bounds.bottom-17:h-96
   const minX=mob?Math.max(6,bounds.left-5):margin,maxX=mob?Math.min(w-6,bounds.right+5):w-margin
-  for(let i=0;i<10;i++){
+  for(let i of (state.follow>0?[state.follow,...[0,1,2,3,4,5,6,7,8,9].filter(i=>i!==state.follow)]:[0,1,2,3,4,5,6,7,8,9])){
    let tag=labels[i], [x,y]=positions[i], r=radii[i]
    let hide=focus>.1||!state.flags.labels||i===9&&(displayScale||!state.flags.moon||zoom<1.55)||x<-8||x>w+8||y<30||y>h-35
    if(hide){if(!tag.hidden)tag.hidden=true;continue}
@@ -493,7 +524,7 @@ export function renderer(state,choose){
   zsort=arr.sort((a,b)=>a.z-b.z).map(b=>({...b,i:b.id}))
   for(let b of zsort)globe(ctx,b.i,b.x,b.y,b.r,1,-1,0,true,day/days[b.i]*TAU+angle,0)
  }
- function hit(x,y){return zsort.slice().reverse().find(b=>Math.hypot(b.x-x,b.y-y)<Math.max(15,b.r+6))?.i??-1}
+ function hit(x,y){return zsort.slice().reverse().find(b=>Math.hypot(b.x-x,b.y-y)<Math.max(22,b.r+6))?.i??-1}
  const area=document.getElementById('space'),ptrs=new Map()
  let anchor,dragging=false,gesture=0
  area.onpointerdown=e=>{
@@ -550,6 +581,7 @@ export function renderer(state,choose){
   },
   pose(){return {yaw,elev,x:panX/w,y:panY/h,z:state.zoom,displayScale}},
   setPose(o){defaultView=false;yaw=o.yaw;elev=o.elev;panX=w*o.x;panY=h*o.y;zoom=state.zoom=o.z;displayScale=o.displayScale;snap=null},
+  refresh(){version++},
   capture(){
    const shot=surface(canvas.width,canvas.height),c=shot.getContext('2d')
    c.drawImage(back,0,0);if(!beltLayer.hidden)c.drawImage(beltLayer,0,0);c.drawImage(canvas,0,0)

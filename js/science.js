@@ -1,11 +1,8 @@
-import {universe,originals} from './universe.js'
-import {expedition} from './expedition.js'
 import {project} from './project.js'
 import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
 import {signal,pulseScene,encounter} from './skyLab.js'
-import {bench} from './bench.js'
 const pages=['universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
 const titles=['Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
 const symbols=['compass','route','spin','orbit','image','book','compass','solar']
@@ -51,10 +48,14 @@ export function scienceRoom(close,show){
   const body=$('scContent')
   if(['pulsar','galaxy-collision'].includes(id))dispose=scene(body,id==='pulsar')
   if(id==='observations')gallery(body,key,visit)
-  if(id==='research')dispose=key?bench(body,key):project(body)
-  if(id==='universe')dispose=universe(body)
-  if(id==='originals')dispose=originals(body,key)
-  if(id==='expedition')dispose=expedition(body,key,visit)
+  if(id==='research'&&!key)dispose=project(body)
+  const module=id==='research'&&key?'bench':id
+  if(['universe','originals','expedition','bench'].includes(module)){
+   const path=module==='originals'?'universe':module
+   import('./'+path+'.js').then(m=>{
+    if(body.isConnected)dispose=m[module](body,key,visit)
+   }).catch(()=>{if(body.isConnected)body.textContent='Could not load this view. Go back and retry.'})
+  }
   if(id==='discover')discover(body)
   box.querySelector('.selected').scrollIntoView({block:'nearest',inline:'nearest'})
   $('scBack').focus({preventScroll:true})

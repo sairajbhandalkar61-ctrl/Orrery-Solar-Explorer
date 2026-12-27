@@ -3,7 +3,7 @@ import {calibration} from './orbits.js'
 import {scienceRoom,labItems} from './science.js'
 import {icon} from './icons.js'
 import {craftIds,groups,worldIds,satellites,vehicles,flights,destinations as routes} from './catalog.js'
-import {startReplay} from './replay.js'
+let replayAttempt=0
 import {black,bootLab,lesson,compareWorlds} from './lab.js'
 import {renderer,preview,solarDistance,texture} from './render.js'
 import {bodies,articles} from './data.js'
@@ -90,10 +90,14 @@ function article(i){
  let photo='<a href="'+file(k)+'" target="_blank" rel="noopener"><img class="article" src="'+file(k)+'" alt="'+p[2]+'"></a>'
  open('article',head(title)+photo+'<span class="caption">'+cat+' · '+p[3]+(['sgr','pillars','deepsky'].includes(k)?' · '+link('ccb','CC BY 4.0'):k==='planck'?' · '+link('ccsa','CC BY-SA 3.0 IGO'):'')+'</span><p>'+l1+'</p><p>'+l2+'</p><div class="refList">'+link(k,'Original source')+links.map(([l,r])=>link(r,l)).join('')+'</div><div class="footer"><button class="soft" data-tab="'+tab+'">Explore</button>'+(i<2?'<button class="cta" data-object="'+(13+i)+'">View in 3D</button>':'')+'<div class="row"><button class="icon" data-article="'+((i+articles.length-1)%articles.length)+'" aria-label="Previous image">'+icon('prev')+'</button><button class="icon" data-article="'+((i+1)%articles.length)+'" aria-label="Next image">'+icon('right')+'</button></div></div>','center wide')
 }
-function replay(k='voyager'){
+async function replay(k='voyager'){
  close(false)
  let anchor=location.hash.startsWith('#/flight/')?'#/home':location.hash||'#/home'
+ const current=++replayAttempt
  replayKey=k
+ let startReplay
+ try{({startReplay}=await import('./replay.js'))}catch{if(current===replayAttempt){replayKey='';notify('Trajectory data could not load. Please retry.')}return}
+ if(current!==replayAttempt)return
  startReplay(k,show,()=>{replayKey='';history.replaceState(null,'',anchor)})
 }
 function missions(){
@@ -252,10 +256,11 @@ function toggleView(){
  topview=!topview;view.reset(topview);$('overhead').classList.toggle('active',topview)
 }
 function show(i,guide=false){
+ if(replayKey&&$('replay').hidden){replayAttempt++;replayKey=''}
  rotation(false)
  close(false);let req=++token
  lab.clear();state.follow=-1;$('tracking').hidden=true
- if(worldIds.includes(i))texture(i)
+ if(worldIds.includes(i))texture(i,true)
  if(!guide)tour=-1
  state.showCraft=null;$('craft').replaceChildren()
  view.focus(i)
@@ -323,7 +328,7 @@ info.onclick=panel.onclick=$('moonLabels').onclick=delegate
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(!$('science').hidden){room.keys(e);return}
- if(replayKey){if(e.key==='Escape')$('leaveReplay').click();else if(e.key===' '&&e.target.tagName!=='SELECT'){e.preventDefault();$('runPath').click()}return}
+ if(replayKey){if(e.key==='Escape'){if($('replay').hidden){replayAttempt++;replayKey=''}else $('leaveReplay').click()}else if(e.key===' '&&e.target.tagName!=='SELECT'){e.preventDefault();$('runPath').click()}return}
  if(!$('observatory').hidden){if(e.key==='Escape')lab.quit();return}
  if(e.key==='Escape'){if(!menu&&black.cinema)$('cinema').click();else actions.close();return}
  if(e.target.matches('input[type=range],select'))return
