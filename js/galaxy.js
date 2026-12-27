@@ -35,7 +35,7 @@ export function model(){
  const host=document.getElementById('craft')
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{desynchronized:true})
  let tmp=document.createElement('canvas'),work=tmp.getContext('2d'),raw,last='',before=0
- return function draw(time,alpha,spin,lat,zoom,mob){
+ return function draw(time,alpha,spin,lat,zoom,mob,box){
   if(host.firstChild!==canvas)host.replaceChildren(canvas)
   canvas.style.mixBlendMode="screen";canvas.style.opacity=alpha
   const w=innerWidth,h=innerHeight
@@ -44,6 +44,7 @@ export function model(){
   before=time;last=key
   let x=mob?w*.5:(w-Math.min(398,Math.max(320,w*.29)))*.538,y=mob?(h*.61+5)*.5:h*.47
   let size=mob?Math.min(w*1.07,Math.max(130,h*.61-148)):Math.min(w-410,h*.92)
+  if(box){x=box.x;y=box.y;size=Math.min(box.width*1.07,box.height*1.18)}
   let n=window.maxDetail?(mob?912:1360):(mob?660:960)
   if(!raw||n!==canvas.width){
    canvas.width=canvas.height=tmp.width=tmp.height=n;raw=work.createImageData(n,n)

@@ -148,3 +148,174 @@ body.focus #angles,body.focus #meter{display:none}
 .orbitMethod select{font:inherit;padding:7px;background:#0d192a;border:1px solid var(--line);border-radius:6px;max-width:50%}
 @media(min-width:761px){.voyage:not(.flight) #vCanvas,.voyage:not(.flight) #vRender{mask-image:linear-gradient(90deg,transparent,#000 12%)}}
 @media(max-width:760px) and (min-height:581px){.voyage:not(.flight) #vCanvas,.voyage:not(.flight) #vRender{mask-image:linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent)}}
+
+/* Solar map. Keep the field and its controls neutral, preserving the planets' colours. */
+html,body,#space,#sky{background:#000}
+.shade{background:linear-gradient(#000b,transparent 14%,transparent 82%,#0009)}
+#maptools .buttons,#timeline,#tour,#focusnav button,#tracking{background:rgba(15,15,16,.94);border-color:#ffffff2e;box-shadow:0 3px 20px #0005}
+#info,#panel,.hole #info{background:linear-gradient(140deg,#181819f7,#0a0a0bf7);border-color:#ffffff30}
+#panel .head{background:linear-gradient(#171717 75%,#17171700)}
+#labels .tag{color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000,0 0 9px #000,0 0 14px #000;white-space:nowrap}
+#labels .tag:hover,#labels .tag.highlight{background:#141414de}
+.phoneLinks{display:none}
+:root{--top-inset:env(safe-area-inset-top,0px);--bottom-inset:env(safe-area-inset-bottom,0px)}
+@media(max-width:700px),(max-height:590px){
+ :root{
+  --edge:clamp(9px,3.1vw,16px);
+  --left:max(var(--edge),env(safe-area-inset-left));
+  --right:max(var(--edge),env(safe-area-inset-right));
+  --map-top:calc(103px + var(--top-inset));
+  --dock:max(10px,calc(4px + var(--bottom-inset)));
+  --time-height:60px;
+  --map-bottom:calc(var(--dock) + var(--time-height) + 60px);
+  --detail-top:calc(108px + var(--top-inset));
+  --details-height:clamp(174px,36dvh,382px);
+ }
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ body,#space{height:100dvh}
+ body header{left:var(--left);right:var(--right);top:calc(var(--top-inset) + 5px);gap:2px;height:44px}
+ body #brand{font-size:1rem;letter-spacing:.16em;gap:5px;height:44px;font-weight:400}
+ #brand img{width:33px;height:33px;margin-left:-2px}
+ header :is(.divider,#systemTitle,#researchBtn,#screen,.atlasNav){display:none}
+ header nav{gap:1px}
+ header .search,header nav .textbtn,header nav #help{width:42px;height:44px;flex-shrink:0}
+ header #explore{width:auto;gap:6px;padding:0 8px;height:36px;background:#ffffff10;border:1px solid #ffffff24;border-radius:24px;margin:0 4px}
+ header nav #explore span{display:inline;font-size:.9rem;letter-spacing:.01em;font-weight:450}
+ header #explore svg{width:18px}
+ header nav #help{width:36px}
+ body:not(.focus) #bookmarks{
+  top:calc(52px + var(--top-inset));left:0;right:0;display:flex;flex-direction:row;align-items:center;
+  gap:18px;height:46px;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:none;touch-action:pan-x;padding:0 calc(var(--right) + 18px) 0 var(--left);
+  border-block:1px solid #ffffff1f;background:#080808a6;
+  mask-image:linear-gradient(to right,transparent,#000 10px,#000 calc(100% - 27px),transparent)
+ }
+ #bookmarks::-webkit-scrollbar{display:none}
+ #bookmarks button,#bookmarks button:hover{width:auto;min-width:max-content;height:44px;gap:6px;flex:none;padding:0;color:#eee;letter-spacing:0;font-weight:400;font-size:.875rem}
+ #bookmarks button span,#bookmarks button:hover span{display:inline;position:static;clip-path:none;width:auto;height:auto;overflow:visible;background:none;padding:0}
+ #bookmarks button:nth-child(n) img,#bookmarks button:nth-child(n) svg{width:26px;height:26px;object-fit:contain}
+ #bookmarks button:nth-child(n) svg{width:20px}
+ #bookmarks #blackhole img{transform:scale(1.1)}
+ body:has(#tracking:not([hidden])) #bookmarks{visibility:hidden}
+ #tracking{top:calc(55px + var(--top-inset));left:50%;right:auto;transform:translateX(-50%)}
+ #labels .tag{height:32px;min-height:32px;font-size:clamp(.8125rem,3.6vw,.94rem);letter-spacing:.005em;gap:5px;padding:0 5px;font-weight:450}
+ #labels .tag:before{height:4.5px;width:4.5px}
+ /* The same insets determine canvas framing and the controls' position. */
+ #maptools,#tour{bottom:calc(var(--dock) + var(--time-height) + 8px);margin:0;top:auto;transform:none}
+ #maptools{right:var(--right);display:flex;flex-direction:row;gap:6px}
+ #maptools .buttons,#tour{padding:0;border-radius:14px;flex-direction:row;align-items:center}
+ #tour{left:var(--left);width:clamp(42px,12vw,56px);height:46px;gap:0}
+ #tour span{display:none}
+ #maptools .buttons button{width:clamp(39px,11.4vw,50px);height:44px}
+ #maptools .buttons button+button:before{left:0;top:11px;width:1px;height:22px}
+ #maptools svg{width:20px;height:20px}
+ #camera{font-size:.84rem}
+ #timeline{
+  bottom:var(--dock);height:var(--time-height);width:min(calc(100% - var(--left) - var(--right)),520px);
+  padding:0 clamp(8px,2.6vw,16px);display:flex;justify-content:space-between;gap:3px;border-radius:17px;
+  left:calc((100% + var(--left) - var(--right))/2)
+ }
+ #calendar{font-size:.875rem;justify-content:start;min-width:0}
+ #calendar>span{min-width:0;gap:2px}
+ #utc{font-size:.78rem;line-height:1.1}
+ #transport{gap:0;flex:none}
+ #transport .icon{width:clamp(33px,9.6vw,44px);height:43px}
+ #transport #play{height:40px;width:40px;margin:0 1px;color:#050505;background:#f6f6f6}
+ #transport svg{height:18px;width:18px}
+ #speed,#now{font-size:.84rem;height:44px}
+ #speed{gap:3px}
+ #speed svg{display:block;width:13px}
+ #now{font-weight:500}
+ #info,.hole #info{
+  left:var(--left);right:var(--right);width:auto;max-width:none;top:auto;bottom:calc(var(--dock) + var(--time-height) + 8px);
+  max-height:var(--details-height);padding:14px 17px;transform:none;border-radius:18px
+ }
+ #info .head{position:sticky;top:-14px;z-index:1;background:#151515;margin:-13px -16px 0;padding:5px 14px}
+ #info .head button{width:38px;height:38px}
+ #info .stats{margin:12px 0}
+ #info p,.hole #info p{font-size:.98rem;line-height:1.48;color:#ddd}
+ #info .footer,#panel .footer{flex-wrap:wrap}
+ #info .footer button,#panel .link{min-height:40px}
+ #focusnav,body.focus #maptools{top:calc(55px + var(--top-inset));bottom:auto;gap:5px}
+ #focusnav{left:var(--left)}
+ #back,#spin,#settings{height:42px}
+ body.focus #maptools{left:auto;right:var(--right)}
+ body.focus #maptools .buttons button{height:40px}
+ body.focus #maptools .buttons:last-child{display:none}
+ #diskbar{bottom:var(--dock);height:var(--time-height);width:min(450px,calc(100% - var(--left) - var(--right)))}
+ #diskbar button span{display:none}
+ #panel,#panel.center,#panel.browse,#panel.wide,#panel.bottom{
+  width:min(480px,calc(100% - var(--left) - var(--right)));max-width:none;left:50%;right:auto;transform:translateX(-50%);
+  padding:16px;top:calc(var(--top-inset) + 12px);bottom:auto;max-height:calc(100dvh - var(--top-inset) - var(--dock) - 16px);
+  border-radius:18px
+ }
+ #panel.bottom{top:auto;bottom:calc(var(--dock) + var(--time-height) + 7px);max-height:calc(100dvh - var(--top-inset) - var(--dock) - var(--time-height) - 18px)}
+ #panel .head{top:-16px;padding:10px 0;margin:-10px 0 4px}
+ #panel .head .icon{height:40px;width:40px}
+ #panel .tabs button{min-height:44px}
+ #panel :is(.item,.toggle,.soft){white-space:normal;min-height:42px;text-align:left}
+ #panel .item{height:auto;padding:9px 6px}
+ #panel .item strong,#panel .item small{overflow-wrap:anywhere}
+ #panel :is(.quick,.footer){gap:6px}
+ #panel .quick .soft{font-size:.875rem;padding:0 10px}
+ #panel .phoneLinks{display:flex}
+ #panel .toggle span{flex:none}
+ #panel select{font-size:16px}
+ #panel #chooseTime input{width:100%;max-width:100%;min-width:0}
+ #toast{bottom:calc(var(--map-bottom) + 4px)}
+ #science,#observatory,#replay{padding-top:var(--top-inset)}
+ #science .scNav{padding-inline:var(--left) var(--right)}
+ #science .scSide{padding-bottom:calc(30px + var(--bottom-inset))}
+}
+@media(max-width:399px){
+ header nav #help,#now{display:none}
+ #speed{font-size:.81rem}
+ #timeline{padding:0 10px}
+}
+@media(max-width:355px){
+ #maptools .buttons button{width:clamp(32px,11.2vw,38px)}
+ #maptools{gap:4px}
+ #transport .icon{width:30px}
+ #transport #play{width:35px;height:35px}
+ #calendar,#speed{font-size:.77rem}
+ #utc{font-size:.7rem}
+ #speed svg{display:none}
+ #timeline{padding:0 7px}
+}
+@media(max-height:590px) and (orientation:landscape){
+ :root{--map-top:calc(48px + var(--top-inset));--map-bottom:calc(var(--dock) + 61px);--time-height:51px;--detail-top:var(--map-top)}
+ body:not(.focus) #bookmarks,header nav #help{display:none}
+ #tracking{top:5px}
+ #timeline{width:min(43vw,400px);left:var(--left);transform:none;padding:0 8px}
+ #now{display:none}
+ #maptools,#tour{bottom:var(--dock);height:var(--time-height)}
+ #maptools{gap:5px}
+ #maptools .buttons button{width:clamp(33px,5.1vw,49px);height:44px}
+ #tour{left:calc(var(--left) + min(43vw,400px) + 8px);width:42px;height:46px;bottom:calc(var(--dock) + 2px)}
+ #transport .icon{width:clamp(28px,4vw,40px)}
+ #transport #play{width:36px;height:36px}
+ #speed,#calendar{font-size:.8rem}
+ #utc{font-size:.71rem}
+ #speed svg{display:none}
+ #panel.bottom{bottom:var(--dock);max-height:calc(100dvh - var(--top-inset) - var(--dock) - 12px)}
+ body.focus #timeline{width:min(430px,calc(100% - var(--left) - var(--right)));left:50%;transform:translateX(-50%)}
+ body.focus #info,.hole #info{top:calc(var(--top-inset) + 50px);max-height:none;left:auto;width:37vw;bottom:calc(var(--dock) + 59px);padding:14px 17px}
+ body.focus #focusnav{top:calc(var(--top-inset) + 50px)}
+ body.focus #maptools{left:var(--left);right:auto;bottom:calc(var(--dock) + 59px);top:auto}
+ #diskbar{bottom:var(--dock)}
+ #diskbar button{width:36px}
+}
+@media(max-height:590px) and (orientation:landscape) and (max-width:650px){
+ #tour,#overhead{display:none}
+ #timeline{width:51vw}
+ #maptools .buttons button{width:clamp(31px,6.4vw,40px)}
+ #maptools{gap:4px}
+ #tracking{top:51px}
+}
+@media(max-width:700px),(max-height:590px){
+ #space{padding:var(--map-top) var(--right) var(--map-bottom) var(--left)}
+ #space::before{content:"";position:absolute;top:var(--detail-top);bottom:calc(var(--dock) + var(--time-height) + 8px + var(--details-height));pointer-events:none}
+}
+@media(max-height:590px) and (orientation:landscape){
+ #space::before{bottom:calc(var(--dock) + 59px)}
+}

@@ -176,14 +176,27 @@ export function texture(i){
 }
 worldIds.slice(0,10).forEach(texture)
 load('textures/rings.png',im=>{rings=ringSurface(im);if(textures[6])thumb(6)})
+// Remove the blue pedestal once, keeping faint structure and bright stars.
+function monochromeSky(im){
+ const width=Math.min(im.width,innerWidth<=700?2048:3072)
+ const tile=surface(width,width/2),pen=tile.getContext('2d')
+ pen.drawImage(im,0,0,width,width/2)
+ const pixels=pen.getImageData(0,0,width,width/2),d=pixels.data
+ for(let k=0;k<d.length;k+=4){
+  const light=.22*d[k]+.7*d[k+1]+.08*d[k+2]
+  d[k]=d[k+1]=d[k+2]=Math.max(0,light-7)
+ }
+ pen.putImageData(pixels,0,0)
+ return tile
+}
 let starTile
 function sky(ctx,w,h,ang,el,show){
- ctx.fillStyle='#02040a';ctx.fillRect(0,0,w,h)
+ ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)
  if(!show)return
  let raw=(ang-initialAngle),s=Math.max(w*1.8,h*3.15)
  if(starfield){
   ctx.save();ctx.translate(w*.48,h*.43);ctx.rotate(-.36)
-  ctx.globalAlpha=.97;ctx.globalCompositeOperation="lighter"
+  ctx.globalAlpha=.76;ctx.globalCompositeOperation="lighter"
   let q=raw/TAU-Math.round(raw/TAU),dy=sin(el-tilt)*.06
   for(let j=-1;j<=1;j++){
    ctx.save();ctx.translate(0,(dy+j*.5)*s);ctx.scale(1,j===0?1:-1)
@@ -202,7 +215,7 @@ function sky(ctx,w,h,ang,el,show){
   for(let i=0;i<count;i++){
    const [u,v,size,alpha]=stars[i]
    let x=u*w,y=v*h
-   pen.globalAlpha=alpha;pen.fillStyle=i%7===1?'#ffdcc2':i%3?'#c8d9f4':'#82baff'
+   pen.globalAlpha=alpha*.88;pen.fillStyle=i%9===1?'#ffebd4':'#f6f6f6'
    pen.fillRect(x,y,size,size)
    if(size>1.14&&alpha>.78){
     pen.globalAlpha=.19;pen.fillRect(x-2.5,y+.3,6,.6);pen.fillRect(x+.3,y-2.5,.6,6)
@@ -226,18 +239,47 @@ export function renderer(state,choose){
   let label=document.createElement('button');label.className='tag';label.style.setProperty('--tint',colors[i]);label.textContent=name;label.setAttribute('aria-label','Visit '+name);layer.appendChild(label)
   label.onclick=()=>choose(i);label.onpointerenter=()=>hover=i;label.onpointerleave=()=>hover=-1;return label
  })
+ let bounds,defaultView=true,homeTilt=tilt,tagWidth=[]
+ const space=document.getElementById('space')
+ const compact=()=>w<=700||h<=590
+ const sideways=()=>w>h&&h<=590
+ function measureLabels(){
+  const style=getComputedStyle(labels[0])
+  ctx.save()
+  ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+  tagWidth=world.slice(0,10).map(name=>Math.ceil(ctx.measureText(name).width+name.length*(parseFloat(style.letterSpacing)||0)+(compact()?21:25)))
+  ctx.restore()
+ }
  function resize(){
-  w=window.innerWidth;h=window.innerHeight
-  const dpr=Math.min(window.fastDisplay?1.25:3,window.maxDetail?Math.max(1.5,devicePixelRatio):devicePixelRatio,window.maxDetail?2.5:2,Math.sqrt(8500000/(w*h)))
+  w=space.clientWidth;h=space.clientHeight
+  const layout=getComputedStyle(space),detailBox=getComputedStyle(space,'::before')
+  const top=parseFloat(layout.paddingTop),bottom=h-parseFloat(layout.paddingBottom)
+  const left=parseFloat(layout.paddingLeft),right=w-parseFloat(layout.paddingRight)
+  const detailTop=parseFloat(detailBox.top)||0,detailBottom=h-(parseFloat(detailBox.bottom)||0)
+  const width=Math.max(100,right-left),height=Math.max(100,bottom-top)
+  const vertical=h>w*1.12
+  bounds={top,bottom,left,right,width,height,detailTop,detailBottom}
+  const shortSide=vertical?width:height,longSide=vertical?height:width
+  homeTilt=compact()?Math.asin(clamp(shortSide/longSide-.09,.32,.78)):tilt
+  if(defaultView){elev=homeTilt;if(snap)snap.e=homeTilt}
+  orbitCache=[];beltKey='';starTile=null
+  const dpr=Math.min(window.fastDisplay?(compact()?2:1.25):3,window.maxDetail?Math.max(1.5,devicePixelRatio):devicePixelRatio,window.maxDetail?2.5:2,Math.sqrt(8500000/(w*h)))
   for(let c of [canvas,back]){
    c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px'
    c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)
   }
+  measureLabels()
   prevSky=''
  }
  resize();window.addEventListener('resize',resize)
- load('stars.webp',im=>{starfield=im;prevSky=''})
- const compact=()=>w<=700||h<=590&&w<650
+ if(window.ResizeObserver)new ResizeObserver(()=>{if(space.clientHeight!==h||space.clientWidth!==w)resize()}).observe(space)
+ document.fonts?.ready.then(measureLabels)
+ load('stars.webp',im=>{starfield=monochromeSky(im);prevSky=''})
+ function detailFrame(){
+  const {left,right,detailTop,detailBottom}=bounds
+  const end=sideways()?right-w*.37-8:right
+  return {x:(left+end)/2,y:(detailBottom+detailTop)/2,width:end-left,height:Math.max(60,detailBottom-detailTop)}
+ }
  function frame(time){
   let dt=Math.min(.18,(time-last)/1000);last=time
   if(state.playing)elapsed+=dt
@@ -262,7 +304,14 @@ export function renderer(state,choose){
   let t=sin(elev)
   let ox=w/2+panX,oy=(portrait?(h-90)*.5:h*.475)+panY
   if(h<=590&&!portrait)oy=h*.455+panY
-  let base=portrait?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,(h-(mob?95:0))/890)
+  let base=portrait?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,h/890)
+  if(mob){
+   // Reserve the visible controls and safe areas. Fit both axes at every tilt.
+   const {left,right,top,bottom,width,height}=bounds
+   ox=(left+right)/2+panX;oy=(top+bottom)/2+panY
+   const minor=Math.min(1,Math.hypot(t,portrait?cos(orbitAngle):sin(orbitAngle))+.046)
+   base=Math.min(portrait?height:width,(portrait?width:height)/minor)/(state.perspective?1610:1510)
+  }
   let mag=base*(1+(zoom-1)*(1-focus)),sizing=Math.pow(base,.75)*(1+(zoom**.72-1)*(1-focus))
   let c=cos(yaw),s=sin(yaw),cr=cos(orbitAngle),sr=sin(orbitAngle),st=cos(elev)
   function project(x,y,z){
@@ -312,8 +361,8 @@ export function renderer(state,choose){
       }
       orbitCache[j]={line,key:pathKey}
      }
-     ctx.strokeStyle=hover===i?'#8ef1ffcf':'rgba(166,193,222,'+(i>5?.35:.42)+')'
-     ctx.lineWidth=hover===i?1.65:.93;ctx.stroke(line)
+     ctx.strokeStyle=hover===i?'#8ef1ffcf':'rgba(216,216,216,'+(i>5?.31:.37)+')'
+     ctx.lineWidth=hover===i?1.65:mob?.83:.93;ctx.stroke(line)
      let start=positions[i],end=project(...pos(o,o.E-1.48,axis[i]))
      let gr=ctx.createLinearGradient(start[0],start[1],end[0],end[1]);gr.addColorStop(0,colors[i]+'ad');gr.addColorStop(1,colors[i]+'00')
      ctx.beginPath()
@@ -339,8 +388,8 @@ export function renderer(state,choose){
     for(let j=0;j<belt.length;j+=moving?4:1){
      let [u,v,z,size,alpha]=belt[j],[x,y]=project(u*ct-v*sn,u*sn+v*ct,z)
      if(x<0||x>w||y<0||y>h)continue
-     let r=Math.max(.55,size*sizing)
-     ctx.globalAlpha=alpha*(moving?.8:.58)
+     let r=Math.max(.48,size*sizing)
+     ctx.globalAlpha=alpha*(moving?.8:mob?.44:.58)
      ctx.fillStyle=j%3?'#a7b3c7':'#dcbfa7';ctx.fillRect(x,y,r,r)
     }
     }
@@ -349,7 +398,7 @@ export function renderer(state,choose){
    ctx.restore()
   }
   const radii=radius.map((r,i)=>displayScale?Math.max(2.8,Math.min(r*.55,r*.11*zoom)):Math.max(r*sizing,i===9?2.4:4))
-  let active=focused
+  let active=focused,box=mob?detailFrame():null
   if(state.group&&groups[active]&&focus>.9){
    labels.forEach(el=>el.hidden=true)
    moonSystem(active,mob,spin,latitude,day,zoom)
@@ -358,10 +407,10 @@ export function renderer(state,choose){
   if(active>=15&&active<=26){positions[active]=[w*.5,h*.47,0];radii[active]=0}
   if(active>=0&&positions[active]){
    let center=positions[active]
-   let cx=mob?w*.5:(w-Math.min(398,Math.max(320,w*.29)))*.538
-   let cy=mob? (h*.61+5)*.5:h*.47
-   let side=mob?Math.min(w*.38,(h*.61-197)*.45):Math.min((w-390)*.355,h*.324)
-   let large=Math.max(side,50)*(active===6?.55:1)*zoom
+   let cx=mob?box.x:(w-Math.min(398,Math.max(320,w*.29)))*.538
+   let cy=mob?box.y:h*.47
+   let side=mob?Math.min(box.width*.397,box.height*.435):Math.min((w-390)*.355,h*.324)
+   let large=Math.max(side,mob?26:50)*(active===6?(mob?.51:.55):1)*zoom
    let dx=cx-center[0],dy=cy-center[1]
    center[0]+=dx*focus;center[1]+=dy*focus
    radii[active]+=(large-radii[active])*focus
@@ -382,29 +431,44 @@ export function renderer(state,choose){
   }
   ctx.globalAlpha=1
   let used=[]
+  const margin=mob?6:7,lo=mob?bounds.top+17:85,hi=mob?bounds.bottom-17:h-96
+  const minX=mob?Math.max(6,bounds.left-5):margin,maxX=mob?Math.min(w-6,bounds.right+5):w-margin
   for(let i=0;i<10;i++){
    let tag=labels[i], [x,y]=positions[i], r=radii[i]
    let hide=focus>.1||!state.flags.labels||i===9&&(displayScale||!state.flags.moon||zoom<1.55)||x<-8||x>w+8||y<30||y>h-35
-   if(tag.hidden!==hide)tag.hidden=hide
-   if(hide)continue
-   let tw=(mob?6.6:7.65)*world[i].length+21,off=r+(mob?16:21)
-   if(i===6)off+=r*.15
-   let upper=(i===7||i===8)?y>h*.55:i===5&&y<oy||i===0&&portrait
-   const fit=(u,v)=>u>0&&u+tw<w&&v>(mob?72:85)&&v<h-(mob?130:96)&&!used.some(b=>u<b[0]+b[2]+4&&u+tw>b[0]-4&&Math.abs(v-b[1])<23)&&!scene.some(b=>b.i!==i&&Math.abs(u+tw/2-b.x)<tw/2+b.r&&Math.abs(v-b.y)<b.r+12)
-   let choices=[[x-tw/2,y+off*(upper?-1:1)],[x-tw/2,y+off*(upper?1:-1)],[x+r+5,y],[x-r-tw-5,y]]
-   let [u,v]=choices.find(q=>fit(...q))||choices[0]
-   u=clamp(u,6,w-tw-8);v=clamp(v,mob?70:76,h-(mob?132:85));used.push([u,v,tw])
+   if(hide){if(!tag.hidden)tag.hidden=true;continue}
+   const tw=tagWidth[i],dx=(i===6?2.18:1)*r+6+tw/2,dy=(i===6?1.12:1)*r+(mob?16:21)
+   const above=(i===7||i===8)?y>oy:i===5&&y<oy||i===0&&portrait
+   const dir=above?-1:1,side=x>ox?-1:1
+   // Prefer the closest clear slot. Never force a name through another label.
+   const slots=[[0,dir*dy],[0,-dir*dy],[side*dx,0],[-side*dx,0]]
+   for(const z of [dir,-dir])for(const k of [side,-side])slots.push([k*(dx-4),z*(dy*.72)])
+   if(mob)for(const z of [dir,-dir]){
+    slots.push([0,z*(dy+17)],[side*dx,z*(dy+13)],[-side*dx,z*(dy+13)])
+   }
+   let spot
+   for(const [sx,sy] of slots){
+    const u=clamp(x+sx,minX+tw/2,maxX-tw/2),v=clamp(y+sy,lo,hi)
+    if(used.some(([xx,yy,ww])=>Math.abs(xx-u)<(tw+ww)/2+2&&Math.abs(yy-v)<32))continue
+    if(scene.some(b=>Math.abs(u-b.x)<tw/2+b.r*(b.i===6?1.85:1)-.5&&Math.abs(v-b.y)<b.r+11))continue
+    spot=[u,v,tw];break
+   }
+   if(!spot){if(!tag.hidden)tag.hidden=true;continue}
+   if(tag.hidden)tag.hidden=false
+   const [center,v]=spot
+   used.push(spot)
    tag.classList.toggle('highlight',hover===i)
-   const motion='translate3d('+Math.round(u+tw/2)+'px,'+Math.round(v)+'px,0) translateX(-50%)'
+   const motion='translate3d('+Math.round(center)+'px,'+Math.round(v)+'px,0) translateX(-50%)'
    if(tag.lastPlacement!==motion){tag.lastPlacement=motion;tag.style.transform=motion}
   }
   if(state.index<0&&fly===0)focused=-1
-  state.showCraft?.(time,focus,spin,latitude,zoom,mob)
+  state.showCraft?.(time,focus,spin,latitude,zoom,mob,box)
  }
  const moonLabels=document.getElementById('moonLabels')
  function moonSystem(i,mob,angle,lat,day,zoom){
-  const ids=groups[i],cX=mob?w*.5:(w-Math.min(398,Math.max(320,w*.29)))*.529,cY=mob?h*.311:h*.47
-  let R=(mob?Math.min(w*.435,h*.2):Math.min((w-405)*.427,h*.363))*zoom
+  const box=mob?detailFrame():null
+  const ids=groups[i],cX=mob?box.x:(w-Math.min(398,Math.max(320,w*.29)))*.529,cY=mob?box.y:h*.47
+  let R=(mob?Math.min(box.width*.445,box.height*.48):Math.min((w-405)*.427,h*.363))*zoom
   let tilt=Math.sin(clamp(.62+lat,-1.55,1.55)),rot=-.16
   let placed=[]
   let arr=[{id:i,x:cX,y:cY,r:R*(i===6?.176:.245),z:0}]
@@ -421,7 +485,7 @@ export function renderer(state,choose){
    if(el){
     let nameW=world[id].length*7.7+19,sgn=Y>cY?1:-1
     let candidates=[[X,Y+sgn*(r+17)],[X+nameW*.5+r+6,Y],[X-nameW*.5-r-6,Y],[X,Y-sgn*(r+17)]]
-    let target=candidates.find(([xx,yy])=>xx>nameW/2&&xx<w-nameW/2&&yy>85&&yy<(mob?h*.5:h-110)&&!placed.some(([px,py,pw])=>Math.abs(yy-py)<24&&Math.abs(xx-px)<(nameW+pw)*.5))
+    let target=candidates.find(([xx,yy])=>xx>nameW/2&&xx<w-nameW/2&&yy>(mob?bounds.detailTop+14:85)&&yy<(mob?bounds.detailBottom-14:h-110)&&!placed.some(([px,py,pw])=>Math.abs(yy-py)<24&&Math.abs(xx-px)<(nameW+pw)*.5))
     el.hidden=!target||!state.flags.labels
     if(target){el.style.left=target[0]+'px';el.style.top=target[1]+'px';placed.push([...target,nameW])}
    }
@@ -433,8 +497,10 @@ export function renderer(state,choose){
  const area=document.getElementById('space'),ptrs=new Map()
  let anchor,dragging=false,gesture=0
  area.onpointerdown=e=>{
-  if(e.target.closest('button'))return
-  ptrs.set(e.pointerId,[e.clientX,e.clientY]);area.setPointerCapture(e.pointerId)
+  // A phone drag or pinch may start on a planet name.
+  const label=e.target.closest('button')
+  if(label&&e.pointerType!=='touch')return
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);(label||area).setPointerCapture(e.pointerId)
   anchor=[e.clientX,e.clientY];dragging=ptrs.size>1;gesture=0;snap=null;hover=-1
   area.classList.add('dragging')
  }
@@ -455,15 +521,18 @@ export function renderer(state,choose){
   if(!dragging)return
   if(state.index>=0){spin-=dx*.008;latitude=state.index===14?clamp(latitude+dy*.007,-1.47,1.47):(latitude+dy*.007)%TAU}
   else if(e.shiftKey||e.buttons===2){panX+=dx;panY+=dy}
-  else{yaw+=(portraitDir()?dy:dx)*.006;elev+=(portraitDir()?-dx:dy)*.006}
+  else{defaultView=false;yaw+=(portraitDir()?dy:dx)*.006;elev+=(portraitDir()?-dx:dy)*.006}
  }
  function portraitDir(){return h>w*1.12}
  area.onpointerup=e=>{
   if(!ptrs.has(e.pointerId))return
   ptrs.delete(e.pointerId)
   if(!ptrs.size)area.classList.remove('dragging')
-  if(!dragging&&(state.index<0||state.group)){let i=hit(e.clientX,e.clientY);if(i>=0)choose(i)}
+  if(!e.target.closest('button')&&!dragging&&(state.index<0||state.group)){let i=hit(e.clientX,e.clientY);if(i>=0)choose(i)}
  }
+ area.addEventListener('click',e=>{
+  if(e.pointerType==='touch'&&dragging&&e.target.closest('button')){e.stopPropagation();e.preventDefault()}
+ },true)
  area.onpointercancel=e=>{ptrs.delete(e.pointerId);area.classList.remove('dragging')}
  area.oncontextmenu=e=>e.preventDefault()
  function scaleBy(k){state.zoom=clamp(state.zoom*k,state.index<0?.42:.45,state.index<0?8:2.85)}
@@ -472,14 +541,15 @@ export function renderer(state,choose){
   spinView(v){spinning=v},
   distances(v){displayScale=v;state.zoom=1},
   vantage(a){
+   defaultView=false
    const portrait=portraitDir()
    const base=portrait?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,(h-(compact()?95:0))/890)
    const available=portrait?w-38:h-(compact()?155:226)
-   state.zoom=Math.abs(sin(a))>.98?clamp(available/(base*1490),.42,1):1
+   state.zoom=!compact()&&Math.abs(sin(a))>.98?clamp(available/(base*1490),.42,1):1
    snap={y:yaw,e:elev+Math.atan2(sin(a-elev),cos(a-elev))}
   },
   pose(){return {yaw,elev,x:panX/w,y:panY/h,z:state.zoom,displayScale}},
-  setPose(o){yaw=o.yaw;elev=o.elev;panX=w*o.x;panY=h*o.y;zoom=state.zoom=o.z;displayScale=o.displayScale;snap=null},
+  setPose(o){defaultView=false;yaw=o.yaw;elev=o.elev;panX=w*o.x;panY=h*o.y;zoom=state.zoom=o.z;displayScale=o.displayScale;snap=null},
   capture(){
    const shot=surface(canvas.width,canvas.height),c=shot.getContext('2d')
    c.drawImage(back,0,0);if(!beltLayer.hidden)c.drawImage(beltLayer,0,0);c.drawImage(canvas,0,0)
@@ -488,5 +558,5 @@ export function renderer(state,choose){
    labels.forEach(l=>{if(!l.hidden){let b=l.getBoundingClientRect();c.fillText(l.textContent,b.x+b.width/2,b.y+b.height/2+5)}})
    c.textAlign='left';c.fillText('ORRERY   /   '+new Date(state.date).toISOString().slice(0,10)+'   /   '+(displayScale?'Linear distances':'Illustrative scale'),25,h-22)
    shot.toBlob(blob=>{let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Orrery.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)})
-  },angle:a=>{latitude=a;spin=0;snap=null},reset:(top=false)=>{yaw=initialAngle+Math.atan2(sin(yaw-initialAngle),cos(yaw-initialAngle));elev=Math.atan2(sin(elev),cos(elev));snap={y:initialAngle,e:top?PI/2:tilt};state.zoom=top?clamp((portraitDir()?w-38:h-215)/Math.max(1,1490*(portraitDir()?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,h/890))),.42,1):1},focus:i=>{state.zoom=1;hover=-1;spin=0;latitude=0;if(i>=0){focused=i;fly=0}state.index=i},getOrbit:()=>yaw,turn:(x,y)=>{snap=null;if(state.index>=0){spin+=x;latitude=state.index===14?clamp(latitude+y,-1.45,1.45):latitude+y}else{yaw+=x;elev+=y}}}
+  },angle:a=>{latitude=a;spin=0;snap=null},reset:(top=false)=>{defaultView=!top;yaw=initialAngle+Math.atan2(sin(yaw-initialAngle),cos(yaw-initialAngle));elev=Math.atan2(sin(elev),cos(elev));snap={y:initialAngle,e:top?PI/2:homeTilt};state.zoom=top&&!compact()?clamp((portraitDir()?w-38:h-215)/Math.max(1,1490*(portraitDir()?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,h/890))),.42,1):1},focus:i=>{state.zoom=1;hover=-1;spin=0;latitude=0;if(i>=0){focused=i;fly=0}state.index=i},getOrbit:()=>yaw,turn:(x,y)=>{snap=null;if(state.index>=0){spin+=x;latitude=state.index===14?clamp(latitude+y,-1.45,1.45):latitude+y}else{defaultView=false;yaw+=x;elev+=y}}}
 }

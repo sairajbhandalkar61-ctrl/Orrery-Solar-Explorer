@@ -136,13 +136,14 @@ export function model(settings){
   }
   ctx.filter='none';ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
  }
- return function render(time,alpha,spin,lat,zoom,mob){
+ return function render(time,alpha,spin,lat,zoom,mob,box){
   if(holder.firstChild!==canvas)holder.replaceChildren(canvas)
   canvas.style.opacity=alpha
   let W=settings.target?.clientWidth||innerWidth,H=settings.target?.clientHeight||innerHeight
   let panel=settings.cinema?0:(mob?0:Math.min(398,Math.max(320,W*.29)))
   let Cx=(W-panel)*.5,Cy=H*(settings.cinema?.49:mob?.31:.47)
   let rad=Math.min((W-panel)/17.4,H*(settings.cinema?.071:mob?.05:.066))*zoom
+  if(box&&!settings.cinema){Cx=box.x;Cy=box.y;rad=Math.min(box.width/17.4,box.height*.095)*zoom}
   const tilt=Math.min(1.565,Math.max(.015,Math.abs(.117+lat)))
   if(Math.abs(oldTilt-tilt)>.001||Math.abs(oldPhase-spin)>.022)movingUntil=time+130
   let moving=time<movingUntil

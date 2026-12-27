@@ -26,16 +26,18 @@ export async function model(key,state,target=host){
   obj.position.sub(bounds.getCenter(new THREE.Vector3()))
   let norm=new THREE.Group();norm.add(obj);norm.scale.setScalar(3.03/size);cache[key]=norm
  }
- return function show(time,alpha,spin,lat,zoom,mob){
+ return function show(time,alpha,spin,lat,zoom,mob,box){
   if(target.firstChild!==gl.domElement){target.replaceChildren(gl.domElement);group.clear();group.add(cache[key]);prev=''}
   let w=target===host?innerWidth:target.clientWidth,h=target===host?innerHeight:target.clientHeight,dim=[w,h,zoom,window.maxDetail,target===host].join(':')
   if(dim!==prev){
    prev=dim;if(gl.isWebGLRenderer)gl.setPixelRatio(Math.min(Math.sqrt(8000000/(w*h)),window.maxDetail?Math.min(2.5,Math.max(1.5,devicePixelRatio)):Math.min(2,devicePixelRatio)));gl.setSize(w,h);camera.aspect=w/h
    let centerX=mob?w*.5:(w-Math.min(398,Math.max(320,w*.29)))*.538,centerY=mob?(h*.61+5)*.5:h*.47
    if(target!==host){centerX=w*.5;centerY=h*.5}
+   else if(box){centerX=box.x;centerY=box.y}
    camera.setViewOffset(w,h,w*.5-centerX,h*.5-centerY,w,h)
    camera.position.z=(mob?Math.max(5.5*h/w,8.8):Math.max(5.9,5.8*h/(w-398)))/zoom
    if(target!==host)camera.position.z=Math.max(5.8,5.8*h/w)/zoom
+   else if(box)camera.position.z=5.65*h/Math.max(55,Math.min(box.width,box.height))/zoom
    camera.updateProjectionMatrix()
   }
   group.rotation.set((key==='juno'?.98:key==='webb'||key==='perseverance'?.5:.21)+lat,(key==='emu'||key==='crewSuit'?3.55:.47)-spin,-.13,'XYZ')
