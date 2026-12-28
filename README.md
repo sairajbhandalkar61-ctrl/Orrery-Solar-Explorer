@@ -6,6 +6,16 @@ An interactive solar system and deep-space atlas by Sairaj Bhandalkar. Rotate th
 
 On a phone, tap **More** to find the six modes, quality controls and experiments. Try **Send a signal to Mars** and predict the round trip.
 
+## Milky Way
+
+Open [the galaxy](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/milky-way), switch to [Near Sun](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/milky-way/near) or go straight to [TRAPPIST-1 e](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/milky-way/TRAPPIST-1%20e). Select a marker or search by planet or star. Drag to rotate, pinch or scroll to zoom, or use the arrow keys and +/− with the canvas focused. Use 0 to reset the camera. The Sun and Solar System button return to the original explorer.
+
+The 12 July 2026 snapshot contains 6,298 planets grouped by 4,716 catalogue host names. The data are selected fields from [NASA Exoplanet Archive PSCompPars](https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html) via [Thousand Worlds public data and metadata](https://github.com/hamza-ali-shahjahan/thousandworlds-explorer/tree/397e52506346099427ed6e62441211bd6b5ac6d9/public). The individual data points and host coordinates are catalogue values, including estimates. The derived habitability scores from the mirror are excluded. A host's right ascension, declination and distance yield its Galactic Cartesian coordinates. Only the 4,689 hosts with positions appear as markers. All 27 planets missing distances remain searchable.
+
+The synthetic barred disk places the Sun [about 26,000 light-years from the centre](https://science.nasa.gov/svs/milky-way-center-in-multiple-wavelengths/). Exoplanet sizes, colours and orbit spacing are illustrative. Model orbits use a common plane and reference direction with illustrative phases, measured periods where available and circular fallback for missing eccentricity. Missing periods produce stationary planets and dashed tracks. For multi-star hosts the display uses a single representative star.
+
+The map and data load on demand. WebGL 2 accelerates the disk on compatible devices. Canvas fallback starts the disk paused to limit CPU use. The information panel can request a session update from [NASA TAP](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html). If the request fails, the local snapshot stays available. To refresh the bundled data on a networked development machine, run `node scripts/refresh-exoplanets.mjs` with Node 24, review the diff and run `node tests/exoplanets.mjs`.
+
 ## Observe
 
 On the desktop map, use **Gravity well**, **Wireframe** and **Clipper** to switch layers. On a phone, tap **Observe** to find those controls and enable **AU labels**. Distances follow the simulation date. The NOAA panel uses a separate observation clock. Open the information button or **Observe** to check the measurement times and feed status.

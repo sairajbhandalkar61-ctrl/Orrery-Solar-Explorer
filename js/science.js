@@ -3,10 +3,10 @@ import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
 import {signal,pulseScene,encounter} from './skyLab.js'
-const pages=['universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
-const titles=['Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
-const symbols=['compass','route','spin','orbit','image','book','compass','solar']
-const words=['galaxies redshifts universe map SDSS quasars','space odyssey expedition voyage flight','pulsars pulsor neutron star crab vela beams radio pulse','merger galaxy collision galaxycollision galaxies tidal tails','photos gallery ISRO Chandra telescope astronomy real spacecraft suit spacesuit astronauts','paper research data fermi gamma ray pulsars','updates news research papers resources mission ISRO NASA animations videos 3D','space odyssey 3D solar system map originals']
+const pages=['milky-way','universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
+const titles=['Milky Way','Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
+const symbols=['orbit','compass','route','spin','orbit','image','book','compass','solar']
+const words=['galaxy galaxy map stars planetary systems exoplanet planets exoplanets TRAPPIST-1 Proxima Centauri Kepler-90','galaxies redshifts universe map SDSS quasars','space odyssey expedition voyage flight','pulsars pulsor neutron star crab vela beams radio pulse','merger galaxy collision galaxycollision galaxies tidal tails','photos gallery ISRO Chandra telescope astronomy real spacecraft suit spacesuit astronauts','paper research data fermi gamma ray pulsars','updates news research papers resources mission ISRO NASA animations videos 3D','space odyssey 3D solar system map originals']
 const $=id=>document.getElementById(id)
 const picPath=o=>'assets/observations/'+o.file
 const out=(url,label)=>'<a href="'+(urls[url]||url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>'
@@ -46,6 +46,12 @@ export function scienceRoom(close,show){
   $('scBack').onclick=quit
   $('scExpand').onclick=()=>$('screen').click()
   const body=$('scContent')
+  if(id==='milky-way'){
+   body.textContent='Opening the Milky Way…'
+   import('./milky-way.js').then(m=>{
+    if(body.isConnected)dispose=m.milkyWay(body,key,()=>{quit();$('brand').click()})
+   }).catch(()=>{if(body.isConnected)body.textContent='Could not open the Milky Way. Go back and retry.'})
+  }
   if(['pulsar','galaxy-collision'].includes(id))dispose=scene(body,id==='pulsar')
   if(id==='observations')gallery(body,key,visit)
   if(id==='research'&&!key)dispose=project(body)
@@ -74,7 +80,8 @@ export function scienceRoom(close,show){
  }
  function keys(e){
   if(e.key==='Escape'){
-   if($('scPhoto'))visit('observations')
+   if($('mwBack'))$('mwBack').click()
+   else if($('scPhoto'))visit('observations')
    else quit()
   }else if(e.key===' '&&!e.target.matches('input,button:not(#scBack),select,a')&&$('scPlay')){e.preventDefault();$('scPlay').click()}
   else if($('scPhoto')&&['ArrowLeft','ArrowRight'].includes(e.key))$(e.key==='ArrowLeft'?'scEarlier':'scNext').click()

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Orrery · Solar System and Deep Space</title>
-<meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft and discover the universe through telescope observations.">
+<meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft search confirmed exoplanets across the Milky Way and discover the universe through telescope observations.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <link rel="preload" href="assets/sky.webp" as="image">
@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="atlas.css">
 <link rel="stylesheet" href="modes.css">
 <link rel="stylesheet" href="observe.css">
+<link rel="stylesheet" href="milky-way.css">
 </head>
 <body>
 <main id="space" aria-label="Interactive solar system">
@@ -34,7 +35,7 @@
   <span class="divider"></span>
   <button id="systemTitle" class="textbtn" aria-label="Choose a destination"><span>Solar System</span><i data-i="down"></i></button>
  </div>
- <div class="atlasNav"><button id="mapUniverse">Universe map</button><button id="voyage">Expedition</button></div>
+ <div class="atlasNav"><button id="toGalaxy" title="Explore the Milky Way and exoplanets">Milky Way</button><button id="mapUniverse">Universe map</button><button id="voyage">Expedition</button></div>
  <button class="search glass" id="search" aria-label="Search objects" title="Search objects (/)"><i data-i="search"></i><span>Search objects</span><kbd>/</kbd></button>
  <nav aria-label="Main">
   <button class="textbtn" id="explore" aria-label="Explore" title="Explore the atlas"><i data-i="compass"></i><span>Explore</span></button>

@@ -30,8 +30,9 @@ function field(){
  }
  return Float32Array.from(pts)
 }
+export function spiralField(){return stars??=field()}
 export function model(){
- if(!stars)stars=field()
+ spiralField()
  const host=document.getElementById('craft')
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{desynchronized:true})
  let tmp=document.createElement('canvas'),work=tmp.getContext('2d'),raw,last='',before=0
