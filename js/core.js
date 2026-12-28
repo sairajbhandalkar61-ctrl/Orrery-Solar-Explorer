@@ -98,12 +98,7 @@ export function setup(api){
   c.fillStyle='#000';c.fillRect(0,0,w,h)
   const k=Math.min(w/innerWidth,h/innerHeight),dx=(w-innerWidth*k)/2,dy=(h-innerHeight*k)/2
   if(exposure!==100)c.filter='brightness('+exposure+'%)'
-  if(!$('planetGPU').hidden){view.refresh();view.frame(performance.now())}
   for(const layer of document.querySelectorAll('#space>canvas:not([hidden])')){
-   if(layer.id==='planetGPU'){
-    const r=layer.getBoundingClientRect()
-    c.drawImage(layer,dx+r.x*k,dy+r.y*k,r.width*k,r.height*k);continue
-   }
    c.drawImage(layer,dx,dy,innerWidth*k,innerHeight*k)
   }
   if(bloom){c.filter='blur(10px)';c.globalCompositeOperation='screen';c.globalAlpha=bloom/100;c.drawImage(out,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over'}

@@ -10,7 +10,7 @@ import {renderer,preview,solarDistance,texture} from './render.js'
 import {bodies,articles} from './data.js'
 import {urls,photos} from './links.js'
 const $=s=>document.getElementById(s)
-const state={light:.64,group:false,follow:-1,syncSpin:false,perspective:false,date:Date.parse('2027-05-17T12:00:00Z'),playing:true,rate:3600,index:-1,zoom:1,flags:{orbits:true,labels:true,stars:true,asteroids:true,moon:true,aurora:true,clouds:true,lights:true},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true}
+const state={globeWide:false,light:.79,group:false,follow:-1,syncSpin:false,perspective:false,date:Date.parse('2027-05-17T12:00:00Z'),playing:true,rate:3600,index:-1,zoom:1,flags:{orbits:true,labels:true,stars:true,asteroids:true,moon:true,aurora:true,clouds:true,lights:true},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true}
 let revision=0,anchorData=null,orbitAuto=false,metric=false
 window.fastDisplay=true
 state.auto=!state.reduced
@@ -156,13 +156,13 @@ function viewOptions(){
  }
  if(worldIds.includes(i)||craftIds.includes(i))html+='<label class="slider">Lighting<input id="illum" type="range" min="0" max="100" value="'+Math.round(100*state.light)+'"></label>'
  if(worldIds.includes(i)){
-  html+='<button class="toggle" role="switch" aria-checked="'+state.syncSpin+'" id="rateSpin">Spin with simulation time<span></span></button><p class="hint">Uses each world’s approximate day length. The initial longitude is illustrative.</p><button class="item short" data-act="compare">Compare worlds</button>'
+  html+='<button class="toggle" role="switch" aria-checked="'+state.syncSpin+'" id="rateSpin">Spin with simulation time<span></span></button><p class="hint">Drag in any direction to turn the globe. Use 360° for automatic rotation or sync the spin to each world’s approximate day length. The starting longitude is illustrative.</p><button class="item short" data-act="compare">Compare worlds</button>'
  }
  if(i<9&&i>0)html+='<button class="item short" data-follow="'+i+'">Follow '+bodies[i][0]+' in orbit</button>'
  html+='<button class="item short" data-act="restoreView">Reset view</button>'
  open('settings',html,'center')
  if($('illum'))$('illum').oninput=e=>{state.light=+e.target.value/100}
- if($('rateSpin'))$('rateSpin').onclick=e=>{state.syncSpin=!state.syncSpin;e.currentTarget.setAttribute('aria-checked',state.syncSpin);if(state.syncSpin){state.auto=false;$('spin').classList.remove('active')}}
+ if($('rateSpin'))$('rateSpin').onclick=e=>{state.syncSpin=!state.syncSpin;e.currentTarget.setAttribute('aria-checked',state.syncSpin);if(state.syncSpin){state.auto=false;syncSpinButton()}}
 }
 function layers(){
  let html=head('Map layers')+'<button class="item short" data-util="observe">Observe · gravity, distances and Clipper</button>'+resolution()+'<label class="orbitMethod">JPL residual correction<select id="orbitMethod"><option value="0">Off</option><option value="1">Full</option><option value="2">Planet-specific</option></select></label><p class="hint">Experimental · January 2000 to 1 December 2049. Planet-specific mode leaves Mercury unchanged and applies 97.54% of the correction to Venus. Other dates use the base model.</p>'
@@ -248,7 +248,25 @@ function follow(i){
  $('tracking').hidden=i<1
  $('tracking').innerHTML=i>0?'Following '+bodies[i][0]+icon('close'):''
 }
+function syncSpinButton(){
+ const spin=$('spin')
+ spin.classList.toggle('active',state.auto)
+ spin.setAttribute('aria-pressed',String(state.auto))
+ spin.title=state.auto?'Pause 360° rotation':'Start 360° rotation'
+}
+function widePlanet(wide){
+ state.globeWide=wide
+ document.body.classList.toggle('globeWide',wide)
+ $('globeHint').hidden=!wide
+ const b=$('globeWide')
+ b.innerHTML=icon(wide?'shrink':'expand')
+ b.setAttribute('aria-pressed',String(wide))
+ b.title=wide?'Show details':'Full planet view'
+ b.setAttribute('aria-label',b.title)
+ view.refresh()
+}
 function moonSystem(i){
+ widePlanet(false)
  if(state.group){show(i);return}
  state.group=true;document.body.classList.add('moonSystem');state.zoom=1;view.angle(0)
  let ids=groups[i]
@@ -257,6 +275,7 @@ function moonSystem(i){
  info.scrollTop=0
 }
 function backHome(){
+ widePlanet(false)
  lab.clear();state.follow=-1;$('tracking').hidden=true
  close(false);token++;tour=-1;state.showCraft?.dispose?.();state.showCraft=null;$('craft').replaceChildren()
  view.focus(-1);info.replaceChildren();info.hidden=$('focusnav').hidden=true;document.body.classList.remove('focus')
@@ -271,6 +290,8 @@ function toggleView(){
  topview=!topview;view.reset(topview);$('overhead').classList.toggle('active',topview)
 }
 function show(i,guide=false){
+ widePlanet(false)
+ $('globeWide').hidden=!worldIds.includes(i)
  modes2.visit(i)
  if(replayKey&&$('replay').hidden){replayAttempt++;replayKey=''}
  rotation(false)
@@ -282,7 +303,7 @@ function show(i,guide=false){
  view.focus(i)
  document.body.classList.add('focus')
  $('focusnav').hidden=info.hidden=false;$('overhead').hidden=true
- $('spin').classList.toggle('active',state.auto)
+ syncSpinButton()
  let [name,type,diam,rot,period,desc,im,key]=bodies[i]
  $('systemTitle').querySelector('span').textContent=name
  const stat=(k,v,id='')=>'<div class="stat"><span>'+k+'</span><b id="'+id+'">'+v+'</b></div>'
@@ -321,7 +342,7 @@ function nav(d){
  else show((state.index+d+bodies.length)%bodies.length)
 }
 const room=scienceRoom(close,show)
-const actions={adjust,shareMap,meter:rendering,saveMap:()=>{view.capture();close()},camera,resetCam:()=>{spacing(false);reset();close()},rotateMap:()=>rotation(!orbitAuto),rolling:()=>{rotation(!orbitAuto);close()},spacing:()=>{spacing(!metric);close()},toGalaxy:()=>room.visit('milky-way'),mapUniverse:()=>room.visit('universe'),voyage:()=>room.visit('expedition'),fastDisplay:()=>{window.fastDisplay=!window.fastDisplay;window.maxDetail=false;syncSpeed()},quality:()=>{window.maxDetail=!window.maxDetail;window.fastDisplay=false;syncSpeed()},pulsar:()=>room.visit('pulsar'),collision:()=>room.visit('galaxy-collision'),researchBtn:()=>room.visit('research'),search,flights:()=>replay(),blackhole:()=>show(14),fleet:()=>listing(1),nasa:()=>lab.nasa(),missions,compare:()=>compareWorlds(state,state.index,open,head),settings:viewOptions,restoreView:()=>{state.light=.64;reset();close()},tracking:()=>follow(-1),faster:()=>setRate(21600),moons:()=>moonSystem(state.index),toggleMarks:()=>$('annotate').click(),explore:()=>listing(),systemTitle:destinations,back:backHome,brand:home,layers,calendar,speed,scale,help,sources,play,now,reset,overhead:toggleView,rev:()=>step(-1),fwd:()=>step(1),reverse:()=>{setRate(-state.rate);close()},zoomin:()=>view.scaleBy(1.27),zoomout:()=>view.scaleBy(.79),spin:()=>{state.syncSpin=false;state.auto=!state.auto;$('spin').classList.toggle('active',state.auto)},tour:()=>{tour=0;show(tourStops[0],true)},exit:home,close:()=>menu?close():backHome(),restore:()=>{window.fastDisplay=true;window.maxDetail=false;revision++;calibration(null);state.refined=0;spacing(false);window.dispatchEvent(new Event('resize'));state.perspective=false;Object.keys(state.flags).forEach(k=>state.flags[k]=true);layers()},screen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen is unavailable in this browser.')}}}
+const actions={globeWide:()=>widePlanet(!state.globeWide),adjust,shareMap,meter:rendering,saveMap:()=>{view.capture();close()},camera,resetCam:()=>{spacing(false);reset();close()},rotateMap:()=>rotation(!orbitAuto),rolling:()=>{rotation(!orbitAuto);close()},spacing:()=>{spacing(!metric);close()},toGalaxy:()=>room.visit('milky-way'),mapUniverse:()=>room.visit('universe'),voyage:()=>room.visit('expedition'),fastDisplay:()=>{window.fastDisplay=!window.fastDisplay;window.maxDetail=false;syncSpeed()},quality:()=>{window.maxDetail=!window.maxDetail;window.fastDisplay=false;syncSpeed()},pulsar:()=>room.visit('pulsar'),collision:()=>room.visit('galaxy-collision'),researchBtn:()=>room.visit('research'),search,flights:()=>replay(),blackhole:()=>show(14),fleet:()=>listing(1),nasa:()=>lab.nasa(),missions,compare:()=>compareWorlds(state,state.index,open,head),settings:viewOptions,restoreView:()=>{state.light=.79;reset();close()},tracking:()=>follow(-1),faster:()=>setRate(21600),moons:()=>moonSystem(state.index),toggleMarks:()=>$('annotate').click(),explore:()=>listing(),systemTitle:destinations,back:backHome,brand:home,layers,calendar,speed,scale,help,sources,play,now,reset,overhead:toggleView,rev:()=>step(-1),fwd:()=>step(1),reverse:()=>{setRate(-state.rate);close()},zoomin:()=>view.scaleBy(1.27),zoomout:()=>view.scaleBy(.79),spin:()=>{state.syncSpin=false;state.auto=!state.auto;syncSpinButton()},tour:()=>{tour=0;show(tourStops[0],true)},exit:home,close:()=>menu?close():backHome(),restore:()=>{window.fastDisplay=true;window.maxDetail=false;revision++;calibration(null);state.refined=0;spacing(false);window.dispatchEvent(new Event('resize'));state.perspective=false;Object.keys(state.flags).forEach(k=>state.flags[k]=true);layers()},screen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen is unavailable in this browser.')}}}
 Object.entries(actions).forEach(([k,f])=>{if($(k)&&k!=='close')$(k).onclick=f})
 document.addEventListener('fullscreenchange',()=>{$('screen').innerHTML=icon(document.fullscreenElement?'shrink':'expand')})
 function delegate(e){
@@ -347,7 +368,7 @@ document.addEventListener('keydown',e=>{
  if(!$('science').hidden){room.keys(e);return}
  if(replayKey){if(e.key==='Escape'){if($('replay').hidden){replayAttempt++;replayKey=''}else $('leaveReplay').click()}else if(e.key===' '&&e.target.tagName!=='SELECT'){e.preventDefault();$('runPath').click()}return}
  if(!$('observatory').hidden){if(e.key==='Escape')lab.quit();return}
- if(e.key==='Escape'){if(!menu&&black.cinema)$('cinema').click();else actions.close();return}
+ if(e.key==='Escape'){if(!menu&&state.globeWide)widePlanet(false);else if(!menu&&black.cinema)$('cinema').click();else actions.close();return}
  if(e.target.matches('input[type=range],select'))return
  if(!menu&&state.index===14&&e.key===' '){e.preventDefault();$('running').click();return}
  if(menu){
@@ -392,7 +413,17 @@ const modes2=setup({state,view,close,open,head,notify,show,actions,rotation,spin
  else if(key==='science')room.visit(arg)
  else actions[key]?.()
 }})
-let deep=bodies.findIndex(b=>location.hash==='#/'+b[0].toLowerCase().replaceAll(' ','-'))
+const bodyFromHash=()=>bodies.findIndex(b=>location.hash==='#/'+b[0].toLowerCase().replaceAll(' ','-'))
+// Pasting a second Orrery link in an existing tab only changes the hash.
+window.addEventListener('hashchange',()=>{
+ const i=bodyFromHash(),path=location.hash.slice(2)
+ if(i>=0||path==='home'||!path){
+  if(!$('science').hidden)$('scBack').click()
+  if(i>=0)show(i)
+  else backHome()
+ }else room.visit(path)
+})
+const deep=bodyFromHash()
 if(deep>=0)show(deep)
 if(location.hash.startsWith('#/flight/'))replay(location.hash.split('/')[2])
 if(location.hash.startsWith('#/nasa-eyes/')){let k=+location.hash.split('/')[2];lab.nasa(flights[k]?k:0)}

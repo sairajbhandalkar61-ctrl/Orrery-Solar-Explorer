@@ -35,12 +35,12 @@ const url=process.env.ORRERY_URL||'http://127.0.0.1:8000/'
   await p.click('#unhide')
   await p.click('#labels [aria-label="Visit Earth"]')
   if(!fallback){
-   await p.waitForSelector('#planetGPU')
+   await p.waitForSelector('#system[data-renderer=webgl]')
    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/textures/night.webp')))
    assert.deepEqual(await p.evaluate(()=>window.links),[true,true])
   }else{
    await p.waitForTimeout(1500)
-   assert.equal(await p.isVisible('#planetGPU'),false)
+   await p.waitForSelector('#system[data-renderer=canvas]')
    assert.ok(await p.evaluate(()=>{
     const c=document.querySelector('#system')
     return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0)

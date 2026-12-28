@@ -2,7 +2,7 @@ import {solarWell,routeSketch,meridians,moonArc,polarLight,jovianMoons} from './
 import {gpuGlobe} from './surface.js'
 import {worldIds,days,satellites,groups} from './catalog.js'
 import {bodies} from './data.js'
-let phaseLight=.64
+let phaseLight=.79
 import {elementsAt,pos,refine} from './orbits.js'
 export {spanAU,solarDistance,planetPath} from './orbits.js'
 const PI=Math.PI, TAU=PI*2, RAD=PI/180,cos=Math.cos,sin=Math.sin,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -36,13 +36,24 @@ const stars=Array.from({length:4800},()=>[random(),random(),random()**5+.2,rando
 const textures=[],thumbs=[],sprites=[]
 let rings,starfield
 function ringSurface(im){
- const pix=imageData(im),out=surface(768),ctx=out.getContext('2d'),data=ctx.createImageData(768,768)
- for(let y=0;y<768;y++)for(let x=0;x<768;x++){
-  let r=Math.hypot(x-384,y-384)/384*2.34,f=(r-1.232)/1.099
-  if(f<0||f>=1) continue
-  let j=4*(y*768+x),k=4*(Math.floor(pix.height/2)*pix.width+Math.floor(f*pix.width))
-  for(let q=0;q<3;q++)data.data[j+q]=pix.data[k+q]*1.1
-  data.data[j+3]=Math.min(255,pix.data[k+3]*1.1)
+ // Integrate the thin radial bands over the pixel footprint before
+ // projecting the ring plane. Point sampling the 4096-wide strip aliases.
+ const pix=imageData(im),n=window.lowPower?768:1280,half=n/2
+ const out=surface(n),ctx=out.getContext('2d'),data=ctx.createImageData(n,n)
+ const row=pix.width*Math.floor(pix.height/2)*4,profile=new Float32Array((half+1)*4)
+ for(let j=0;j<half;j++){
+  for(let i=0;i<16;i++){
+   const f=((j+(i+.5)/16)*2.34/half-1.232)/1.099
+   if(f<0||f>=1)continue
+   const src=row+4*Math.floor(f*pix.width)
+   for(let q=0;q<4;q++)profile[4*j+q]+=pix.data[src+q]/16
+  }
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const radius=Math.sqrt((x+.5-half)**2+(y+.5-half)**2)-.5
+  if(radius<half*.52||radius>=half)continue
+  const k=4*Math.floor(radius),j=4*(y*n+x),a=radius%1
+  for(let q=0;q<4;q++)data.data[j+q]=(1-a)*profile[k+q]+a*profile[k+q+4]
  }
  ctx.putImageData(data,0,0);return out
 }
@@ -82,14 +93,14 @@ function shade(i,g,angle,lat,lx,ly,lz){
    continue
   }
   let light=clamp((x*lx+y*ly+z*lz+.035)*.99,0,1)
-  let edge=1-z,amp=.15+1.07*Math.sqrt(light),rim=edge*edge*edge*(.14+.86*light)
+  let edge=1-z,amp=.19+.92*Math.sqrt(light),rim=edge*edge*edge*(.14+.86*light)
   if(i===6)amp*=.995
   if(i===3){D[p]=r*amp+52*rim;D[p+1]=gr*amp+148*rim+8*light;D[p+2]=b*amp+275*rim+30*light}
   else{
    if(i===8){r*=.51;gr*=.74;b*=1.21}
    if(i===7){r*=.93;gr*=1.18;b*=1.23}
    if(i===2){gr*=.88;b*=.68}
-   if(i===5){r*=1.08;gr*=.99;b*=.93}
+   if(i===5){r=(r-140)*1.18+140;gr=(gr-140)*1.18+140;b=(b-140)*1.18+140}
    D[p]=r*amp+80*rim;D[p+1]=gr*amp+82*rim;D[p+2]=b*amp+86*rim
   }
  }
@@ -123,6 +134,8 @@ function corona(){
  return cv
 }
 let flare
+// Start on the Great Red Spot and keep that longitude through the HD transition.
+function initialLongitude(i){return i===3?1.72:i===5?-1.64:0}
 function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false){
  if(r<=0)return
  ctx.save();ctx.translate(x,y)
@@ -132,28 +145,28 @@ function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false){
   ctx.save();ctx.rotate(spin*.16+time*.00002);ctx.drawImage(flare??=corona(),-r*3.75,-r*3.75,r*7.5,r*7.5);ctx.restore()
   glow(ctx,r*1.26,'255,188,68',[[0,1],[.78,.8],[.83,.26],[1,0]])
  }else if(i===3)glow(ctx,r*1.45,'51,157,255',[[0,.45],[.65,.33],[.78,.08],[1,0]])
- let ringHeight=sin(lat+.35)
+ let ringHeight=sin(.35-lat)
  function band(reverse){
-  if(!rings||Math.abs(ringHeight)<.02)return
-  let h=Math.abs(ringHeight)*r*2.34
+  if(!rings)return
+  let h=Math.max(.4,Math.abs(ringHeight)*r*2.34)
   let m=reverse===(ringHeight>0)?1:0
-  ctx.drawImage(rings,0,m*384,768,384,-2.34*r,(m-1)*h-.35,r*4.68,h+.7)
+  ctx.drawImage(rings,0,m*rings.height/2,rings.width,rings.height/2,-2.34*r,(m-1)*h-.35,r*4.68,h+.7)
  }
  if(i===6)band(false)
  if(textures[i]){
-  let n=inspect?(window.fastDisplay?(r>220?512:384):window.maxDetail?(r>340?1152:r>230?928:720):r>250?736:544):r>100?320:r>52?176:r>27?108:r>14?72:44
+  let n=inspect?(window.fastDisplay?(window.lowPower?416:r>330?800:r>215?640:512):window.maxDetail?(r>340?1152:r>230?928:720):r>250?736:544):r>100?320:r>52?176:r>27?108:r>14?72:44
   let g=thumb?makeGlobe(134):sprites[i]
   if(!g||g.n!==n&&!thumb){
    if(inspect)for(let k=0;k<sprites.length;k++)if(sprites[k]?.n>=512&&k!==i)sprites[k]=null
    g=makeGlobe(n);sprites[i]=g
   }
-  let a=spin+(i===3?1.72:i===5?.5:0)
+  let a=spin+initialLongitude(i)
   let azimuth=inspect||thumb?-.78:Math.atan2(ly,lx),lz=thumb?.64:inspect?phaseLight:.63
   if(i===0)azimuth=0
-  let key=[Math.round(a*n*.3),Math.round(lat*400),Math.round(azimuth*100),lz].join(':')
+  let key=[Math.round(a*n*.45),Math.round(lat*n*.45),Math.round(azimuth*100),lz].join(':')
   if(key!==g.key){
    let d=Math.sqrt(1-lz*lz)
-   shade(i,g,a,lat,cos(azimuth-angle)*d,sin(azimuth-angle)*d,lz);g.key=key
+   shade(i,g,a,i===6?lat-.35:lat,cos(azimuth-angle)*d,sin(azimuth-angle)*d,lz);g.key=key
   }
   ctx.drawImage(g.c,-r,-r,2*r,2*r)
  }else{
@@ -249,9 +262,9 @@ function sky(ctx,w,h,ang,el,show){
 }
 export function renderer(state,choose){
  const canvas=document.getElementById('system'),back=document.getElementById('sky'),layer=document.getElementById('labels')
- const hd=document.getElementById('planetGPU'),detail=gpuGlobe(hd,()=>version++)
+ const detail=gpuGlobe(surface(1),()=>version++)
  let spinning=false,displayScale=false,orbitCache=[]
- const ctx=canvas.getContext('2d',{desynchronized:true}),bg=back.getContext('2d',{alpha:false,desynchronized:true})
+ const ctx=canvas.getContext('2d'),bg=back.getContext('2d',{alpha:false,desynchronized:true})
  let beltLayer=surface(1),wellCache,wellKey=''
  beltLayer.setAttribute('aria-hidden','true')
  beltLayer.style.cssText='position:fixed;inset:0;pointer-events:none;width:100%;height:100%'
@@ -313,13 +326,23 @@ export function renderer(state,choose){
  const wells=new Float32Array(9*4)
  const massScale=[1.98847e30,3.3011e23,4.8675e24,5.97237e24,6.4171e23,1.8982e27,5.6834e26,8.681e25,1.02413e26]
  massScale.forEach((m,i)=>wells[4*i+3]=5200*(m/massScale[0])**.15)
+ function framing(i,mob){
+  const wide=state.globeWide,box=mob?detailFrame():null
+  const span=w-Math.min(398,Math.max(320,w*.29))
+  const x=wide?w/2:mob?box.x:span*.538
+  const y=wide?h*.515:mob?box.y:h*.47
+  const rx=wide?w*.46:mob?box.width*.448:Math.max(60,span*.425-46)
+  const ry=wide?Math.max(48,Math.min(h*.4,h*.5-(mob?82:102))):mob?box.height*.46:h*.34
+  // The full ring plane must fit, even when viewed pole-on.
+  const r=i===6?Math.min(rx/2.34,ry/Math.max(1.05,2.34*Math.hypot(.34,sin(.35-latitude)*.94))):Math.min(rx,ry)
+  return {x,y,r:Math.max(20,r)*zoom}
+ }
  let lastStill='',pathStamp='',holeOnly=false
  function frame(time){
   if(!w||!h){resize();if(!w||!h)return}
   let dt=Math.min(.18,(time-last)/1000);last=time
   if(state.playing)elapsed+=dt
   if(spinning&&state.index<0&&!ptrs.size&&!snap)yaw+=dt*.105
-  if(!hd.hidden&&(state.index<0||fly<1||state.group))hd.hidden=true
   let mob=compact(),portrait=h>w*1.12
   if(snap){
    let k=1-Math.exp(-dt*8)
@@ -329,8 +352,8 @@ export function renderer(state,choose){
   zoom+=(state.zoom-zoom)*(1-Math.exp(-dt*10))
   fly=clamp(fly+(state.index>=0?1:-1)*dt*(state.reduced?8:1.12),0,1)
   focus=fly*fly*(3-2*fly)
-  phaseLight=state.light??.64
-  if(state.index>=0&&state.index!==14&&state.auto&&fly>.85&&!snap&&!ptrs.size&&!state.group)spin+=dt*.128
+  phaseLight=state.light??.79
+  if(state.index>=0&&state.index!==14&&state.auto&&fly>.85&&!snap&&!ptrs.size&&!state.group)spin=(spin+dt*(worldIds.includes(state.index)?.185:.128))%TAU
   if(Math.abs(state.zoom-zoom)<.0002)zoom=state.zoom
   const still=!state.experiment&&!state.playing&&!spinning&&!snap&&!ptrs.size&&!state.showCraft&&zoom===state.zoom&&
     (state.index<0?fly===0:fly===1&&!state.auto)&&!state.overlay
@@ -342,7 +365,7 @@ export function renderer(state,choose){
   // Once the lens fills the view, skip all orbit, planet and label work.
   if(state.index===14&&focus===1&&!state.experiment){
    if(!holeOnly){
-    ctx.clearRect(0,0,w,h);beltLayer.hidden=hd.hidden=true
+    ctx.clearRect(0,0,w,h);beltLayer.hidden=true
     for(const tag of labels)tag.hidden=true
     holeOnly=true
    }
@@ -354,8 +377,23 @@ export function renderer(state,choose){
   if(state.experiment){
    if(!beltLayer.hidden)beltLayer.hidden=true
    for(const l of labels)if(!l.hidden)l.hidden=true
-   hd.hidden=true
    ctx.save();state.experiment(ctx,w,h);ctx.restore()
+   return
+  }
+  // Render selected worlds independently of map visibility, orbit positions,
+  // the time scale and other layers. This also works for direct #/planet links.
+  if(focus===1&&!state.group&&worldIds.includes(state.index)){
+   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"
+   const i=state.index,{x,y,r}=framing(i,mob)
+   if(!beltLayer.hidden)beltLayer.hidden=true
+   if(!pin.hidden)pin.hidden=true
+   for(const tag of labels)if(!tag.hidden)tag.hidden=true
+   const day=(state.date-946728000000)/86400000
+   const angle=spin+(state.syncSpin?(day-9997)/days[i]%1*TAU:0)
+   const gpu=detail(ctx,i,textures[i],x,y,r,angle+initialLongitude(i),latitude,obliquity[i],phaseLight,state.flags,elapsed)
+   if(!gpu)globe(ctx,i,x,y,r,1,-1,elapsed*1000,true,angle,latitude)
+   const mode=gpu?'webgl':'canvas'
+   if(canvas.dataset.renderer!==mode)canvas.dataset.renderer=mode
    return
   }
   const {well,route,wire,distances,phoneAU}=state.observe||{}
@@ -509,10 +547,7 @@ export function renderer(state,choose){
   if(active>=15&&active<=26){positions[active]=[w*.5,h*.47,0];radii[active]=0}
   if(active>=0&&positions[active]){
    let center=positions[active]
-   let cx=mob?box.x:(w-Math.min(398,Math.max(320,w*.29)))*.538
-   let cy=mob?box.y:h*.47
-   let side=mob?Math.min(box.width*.397,box.height*.435):Math.min((w-390)*.355,h*.324)
-   let large=Math.max(side,mob?26:50)*(active===6?(mob?.51:.55):1)*zoom
+   const {x:cx,y:cy,r:large}=framing(active,mob)
    let dx=cx-center[0],dy=cy-center[1]
    center[0]+=dx*focus;center[1]+=dy*focus
    radii[active]+=(large-radii[active])*focus
@@ -526,8 +561,7 @@ export function renderer(state,choose){
    if(!on&&focus>.998||x+r*4<0||x-r*4>w||y<-r*4||y-r*4>h)continue
    ctx.globalAlpha=on?1:1-focus
    const angle=(on?spin:0)+((!on||state.syncSpin)?((day-9997)/days[i]%1)*TAU:0)
-   const showHD=on&&focus===1&&detail(i,textures[i],x,y,r,angle,latitude,obliquity[i],phaseLight,state.flags,elapsed)
-   if(!showHD)globe(ctx,i,x,y,r,ox-x,oy-y-42*mag,elapsed*1000,on&&focus>.32,angle,on?latitude:0)
+   globe(ctx,i,x,y,r,ox-x,oy-y-42*mag,elapsed*1000,on&&focus>.32,angle,on?latitude:0)
    if(i===3&&!focus&&!displayScale&&state.flags.aurora)polarLight(ctx,x,y,r,state.reduced?0:elapsed)
    if(wire&&!focus)meridians(ctx,x,y,r,obliquity[i],angle)
    if(hover===i&&state.index<0){
@@ -673,7 +707,11 @@ export function renderer(state,choose){
   let dx=x-old[0],dy=y-old[1]
   if(Math.hypot(x-anchor[0],y-anchor[1])>3)dragging=true
   if(!dragging)return
-  if(state.index>=0){spin-=dx*.008;latitude=state.index===14?clamp(latitude+dy*.007,-1.47,1.47):(latitude+dy*.007)%TAU}
+  if(worldIds.includes(state.index)&&!state.group){
+   const tilt=obliquity[state.index],sensitivity=clamp(1.6/framing(state.index,compact()).r,.003,.016)
+   spin=(spin-(dx*cos(tilt)+dy*sin(tilt))*sensitivity)%TAU
+   latitude=(latitude+(dx*sin(tilt)-dy*cos(tilt))*sensitivity)%TAU
+  }else if(state.index>=0){spin-=dx*.008;latitude=state.index===14?clamp(latitude+dy*.007,-1.47,1.47):(latitude+dy*.007)%TAU}
   else if(e.shiftKey||e.buttons===2){panX+=dx;panY+=dy}
   else{defaultView=false;yaw+=(portraitDir()?dy:dx)*.006;elev+=(portraitDir()?-dx:dy)*.006}
  }
@@ -687,7 +725,7 @@ export function renderer(state,choose){
  area.addEventListener('click',e=>{
   if(e.pointerType==='touch'&&dragging&&e.target.closest('button')){e.stopPropagation();e.preventDefault()}
  },true)
- area.onpointercancel=e=>{ptrs.delete(e.pointerId);area.classList.remove('dragging')}
+ area.onpointercancel=area.onlostpointercapture=e=>{ptrs.delete(e.pointerId);area.classList.remove('dragging')}
  area.oncontextmenu=e=>e.preventDefault()
  function scaleBy(k){state.zoom=clamp(state.zoom*k,state.index<0?.42:.45,state.index<0?8:2.85)}
  area.addEventListener('wheel',e=>{e.preventDefault();scaleBy(Math.exp(-clamp(e.deltaY,-240,240)*.0018))},{passive:false})
@@ -715,5 +753,5 @@ export function renderer(state,choose){
    labels.forEach(l=>{if(!l.hidden){let b=l.getBoundingClientRect();c.fillText(l.firstChild.textContent+(l.querySelector('.rangeAU')?.textContent?' · '+l.lastChild.textContent:''),b.x+b.width/2,b.y+b.height/2+5)}})
    c.textAlign='left';c.fillText('ORRERY   /   '+new Date(state.date).toISOString().slice(0,10)+'   /   '+(displayScale?'Linear distances':'Illustrative scale'),25,h-22)
    shot.toBlob(blob=>{let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Orrery.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)})
-  },angle:a=>{latitude=a;spin=0;snap=null},reset:(top=false)=>{defaultView=!top;yaw=initialAngle+Math.atan2(sin(yaw-initialAngle),cos(yaw-initialAngle));elev=Math.atan2(sin(elev),cos(elev));snap={y:initialAngle,e:top?PI/2:homeTilt};state.zoom=top&&!compact()?clamp((portraitDir()?w-38:h-215)/Math.max(1,1490*(portraitDir()?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,h/890))),.42,1):1},focus:i=>{state.zoom=1;hover=-1;spin=0;latitude=0;if(i>=0){focused=i;fly=0}state.index=i},getOrbit:()=>yaw,turn:(x,y)=>{snap=null;if(state.index>=0){spin+=x;latitude=state.index===14?clamp(latitude+y,-1.45,1.45):latitude+y}else{defaultView=false;yaw+=x;elev+=y}}}
+  },angle:a=>{latitude=a;spin=0;snap=null},reset:(top=false)=>{defaultView=!top;yaw=initialAngle+Math.atan2(sin(yaw-initialAngle),cos(yaw-initialAngle));elev=Math.atan2(sin(elev),cos(elev));snap={y:initialAngle,e:top?PI/2:homeTilt};state.zoom=top&&!compact()?clamp((portraitDir()?w-38:h-215)/Math.max(1,1490*(portraitDir()?Math.min((h-165)/1440,(w-20)/620):Math.min(w/1450,h/890))),.42,1):1},focus:i=>{state.zoom=zoom=1;snap=null;hover=-1;delete canvas.dataset.renderer;spin=0;latitude=0;if(i>=0){focused=i;fly=worldIds.includes(i)&&(last===0||state.reduced||focus===1)?1:0}state.index=i},getOrbit:()=>yaw,turn:(x,y)=>{snap=null;if(state.index>=0){spin+=x;latitude=state.index===14?clamp(latitude+y,-1.45,1.45):latitude+y}else{defaultView=false;yaw+=x;elev+=y}}}
 }

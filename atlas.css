@@ -33,7 +33,7 @@ header .search svg{width:21px}
 #rotateMap[aria-pressed=true]{color:var(--aqua);background:#163b48}
 #timeline{border-radius:14px}
 #tour{border-radius:9px}
-#planetGPU{position:absolute;left:0;top:0;pointer-events:none}
+
 #meter{position:absolute;right:var(--edge);bottom:calc(max(env(safe-area-inset-bottom) + 20px,4vh) + 52px)}
 #meter canvas{width:111px;height:26px}
 body.focus #angles,body.focus #meter{display:none}
@@ -339,4 +339,24 @@ body:not(.hole) #orbitHole{display:none}
  .hole #orbitHole svg{display:none}
  .hole #diskbar{gap:0;padding-inline:6px}
  .hole #diskbar button{width:38px}
+}
+
+/* World inspection controls */
+#focusnav #spin{width:auto;padding-inline:13px;gap:7px;font:500 .86rem Roboto,Arial,sans-serif}
+#focusnav :is(#spin,#globeWide)[aria-pressed=true]{border-color:#7fe4ea82;background:#102329;color:#adf8ff}
+#focusnav #globeWide{width:42px;height:42px;border-radius:50%}
+body.globeWide :is(#info,#timeline),body.moonSystem #globeWide{display:none}
+#globeHint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:.9rem;color:#d7dee6;pointer-events:none;white-space:nowrap;text-shadow:0 1px 5px black}
+@media(max-width:700px),(max-height:590px){
+ #focusnav #spin{padding:0 9px;font-size:.84rem;gap:4px}
+ #focusnav #globeWide{width:38px}
+ #globeHint{font-size:.8rem}
+}
+@media(max-width:455px) and (orientation:portrait){
+ #focusnav:has(#globeWide:not([hidden])) #back{font-size:0;gap:0;padding:0;width:41px}
+ #focusnav #back svg{display:block;width:20px;height:20px}
+}
+@media(max-width:335px){
+ #focusnav #spin{padding:0 7px}
+ #focusnav #spin svg{display:none}
 }

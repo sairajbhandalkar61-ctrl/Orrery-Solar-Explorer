@@ -80,7 +80,7 @@ const sizes=[[320,568],[360,800],[390,844],[430,932],[844,390],[768,1024],[1366,
   console.log('Mode cycle',i+1,'canvas elements',count)
  }
  await p.keyboard.press('/');await p.fill('#query','Earth');await p.keyboard.press('Escape')
- await click('#labels [aria-label="Visit Earth"]');await wait(1200);console.log('GPU globe',await p.isVisible('#planetGPU'));await click('#back');await wait(1000)
+ await click('#labels [aria-label="Visit Earth"]');await wait(1200);console.log('GPU globe',await p.getAttribute('#system','data-renderer'));await click('#back');await wait(1000)
  for(const page of ['universe','expedition','pulsar','galaxy-collision','research']){
   console.log('Checking',page)
   await p.goto('about:blank');await p.goto(url+'#/'+page);await p.waitForSelector('#scBack');await wait(340)
