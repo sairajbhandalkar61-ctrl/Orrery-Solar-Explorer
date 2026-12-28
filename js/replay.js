@@ -63,6 +63,7 @@ export function startReplay(key,show,exit){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,elevation]}
  canvas.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.006;elevation=clamp(drag[3]+(e.clientY-drag[1])*.006,-1.57,1.57)}}
  canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+ let lastPicture=''
  function frame(ts){
   if(done)return
   requestAnimationFrame(frame)
@@ -71,6 +72,9 @@ export function startReplay(key,show,exit){
    t=Math.min(1,t+dt*rate/42000)
    if(t===1){playing=false;sync()}
   }
+  const picture=[k,t,zoom,yaw,elevation,follow,innerWidth,innerHeight,devicePixelRatio].join()
+  if(!playing&&picture===lastPicture)return
+  lastPicture=picture
   bar.value=Math.round(t*10000)
   let w=innerWidth,h=innerHeight,small=w<=700,dpr=Math.min(1.6,devicePixelRatio)
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){

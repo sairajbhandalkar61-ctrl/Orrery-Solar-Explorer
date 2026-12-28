@@ -5,3 +5,7 @@
 node_modules/
 __pycache__/
 README.md
+tests/
+scripts/
+docs/
+UPGRADE.md

@@ -1,10 +1,10 @@
-import {TAU,velocity} from './math.js'
+import {grid} from './grid.js'
+import {xyz,velocity} from './math.js'
 import {label} from './ui.js'
-const radius=[0,141,210,283,355,476,566,638,703]
-// Orthographic map uses a CPU mesh so the grid also works on the software renderer.
-export function overlays(flags,c,p,project,mag,day,linear){
+// Fall back to a small CPU mesh in low power mode or when WebGL2 is unavailable.
+export function overlays(flags,c,p,project,mag,day,linear,w,h,persp,wells,behind){
  c.save()
- if(flags&1){
+ if(behind&&flags&1&&!grid(c,project,mag,w,h,persp,wells)){
   c.lineWidth=.72
   const cells=window.lowPower?22:38
   for(let n=0;n<2;n++)for(let i=-cells;i<=cells;i++){
@@ -26,7 +26,7 @@ export function overlays(flags,c,p,project,mag,day,linear){
    c.stroke()
   }
  }
- if(flags&2){
+ if(!behind&&flags&2){
   const [x,y]=p[3],v=velocity(3,946728000000+day*86400000),speed=Math.hypot(...v)
   for(let i=0;i<4;i++){
    const [u,w]=project(...(i===3?v.map(q=>q*3):[+(i===0)*40,+(i===1)*40,+(i===2)*40]))
@@ -51,8 +51,8 @@ export function tones(state,view){
   last=performance.now();const z=view.pose().z
   master.gain.setTargetAtTime(state.playing?this.volume*.00025:0,ctx.currentTime,.08)
   filter.frequency.value=300+z*320
-  const speeds=notes.map((o,i)=>{const v=velocity(i+1,state.date);o.frequency.setTargetAtTime(90+Math.hypot(...v)*4,ctx.currentTime,.08);return v})
-  const [a,b]=speeds.slice(2),sign=Math.sign(a[0]*b[1]-a[1]*b[0])
+  notes.forEach((o,i)=>{const v=velocity(i+1,state.date);o.frequency.setTargetAtTime(90+Math.hypot(...v)*4,ctx.currentTime,.08);})
+  const a=xyz(3,state.date),b=xyz(4,state.date),sign=Math.sign(a[0]*b[1]-a[1]*b[0])
   if(side&&sign!==side&&a[0]*b[0]+a[1]*b[1]>0&&ctx.currentTime>(this.next||0)){
    tone(660).stop(ctx.currentTime+.14);this.next=ctx.currentTime+5
   }

@@ -34,7 +34,7 @@ export function enter({body,launch,s}){
  $('retain').onclick=checked(()=>{save('planet',p);$('notice').textContent='Saved on this device.'})
  $('reload').onclick=()=>apply(load('planet',null))
  $('export').onclick=checked(()=>download('Planet.json',new Blob([JSON.stringify(p)],{type:'application/json'})))
- $('planetFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>4096)throw Error();apply(JSON.parse(await f.text()))}catch{if(body.isConnected)$('notice').textContent='Invalid file or more than 4 KB.'}}
+ $('planetFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>4096)throw Error();const data=JSON.parse(await f.text());if(body.isConnected)apply(data)}catch{if(body.isConnected)$('notice').textContent='Invalid file or more than 4 KB.'}}
  $('launchWorld').onclick=checked(()=>launch('sandbox',{planet:p}))
  build()
  return {update(dt){if(!s.reduced)spin+=dt*5/p.rotation},draw(c,w,h){

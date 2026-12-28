@@ -16,7 +16,7 @@ export function enter({id,body,clock:k,drawBody}){
   km=distance(xyz(3,k.epoch),xyz(4,k.epoch))
   outbound=leg(3,4,k.epoch);arrivals=names.map((_,i)=>leg(0,i,k.epoch))
   total=mail?outbound+leg(4,3,k.epoch+outbound*1000):arrivals[8]
-  if(mail)$('guess').disabled=false
+  if(mail){$('message').parentElement.hidden=false;$('guess').parentElement.hidden=false;$('guess').disabled=false;$('guess').value=''}
   refresh()
  }
  function refresh(){
@@ -30,6 +30,7 @@ export function enter({id,body,clock:k,drawBody}){
    prediction=mail?+$('guess').value*60:0
    if(mail)$('guess').disabled=true
   }
+  if(mail){$('message').parentElement.hidden=true;$('guess').parentElement.hidden=true}
   k.playing=!k.playing;$('skip').disabled=false;$('send').textContent=k.playing?'Pause':'Resume';$('result').textContent=''
  }
  $('skip').onclick=()=>{k.seconds=total;finish()}

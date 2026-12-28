@@ -15,6 +15,17 @@ export function decode(hash){
   if(!Object.hasOwn(modes,p.id)||!Number.isSafeInteger(p.date)||p.date<low||p.date>high||!Number.isInteger(p.seed)||p.seed<0||p.seed>4294967295)return null
   if(!Array.isArray(p.pose)||p.pose.length!==6||!p.pose.every(x=>Number.isFinite(x)&&Math.abs(x)<5000)||p.pose[4]<.42||p.pose[4]>8||![0,1].includes(p.pose[5]))return null
   if(!Number.isInteger(p.scenario)||p.scenario<0||p.scenario>12||!Number.isInteger(p.fx)||p.fx<0||p.fx>3)return null
+  if(typeof p.id!=='string'||Object.keys(p).some(k=>!['id','date','pose','seed','scenario','fx','settings','roche'].includes(k)))return null
+  if(p.roche){
+   const a=p.roche
+   if(p.id!=='roche'||!Array.isArray(a)||a.length!==4||!a.every(Number.isFinite)||a[0]<.2||a[0]>10||a[1]<10||a[1]>3000||a[2]<1||a[2]>6||![0,1,2].includes(a[3]))return null
+  }
+  if(p.settings){
+   const a=p.settings
+   if(p.id!=='sandbox'||typeof a!=='object'||Object.keys(a).sort().join()!=='body,gravity,mass,remove,velocity'||
+    ![a.mass,a.velocity,a.gravity].every(Number.isFinite)||a.mass<.1||a.mass>3||a.velocity<0||a.velocity>2||a.gravity<.1||a.gravity>3||
+    !Number.isInteger(a.body)||a.body<1||a.body>8||typeof a.remove!=='boolean')return null
+  }
   return p
  }catch{return null}
 }
@@ -26,16 +37,17 @@ let quality=0
 export function setup(api){
  const {state:s,view,open,close,head,notify,show,actions}=api
  const sheet=$('experiment'),body=$('controls'),stage=$('stage'),more=$('more')
- let active='',saved=null,instance,owner,gen=0,clock,shareState,elapsed=0,slow=0,fast=0,audio=null,fx=0,paintOverlay,drag,queued=0
- const isMobile=matchMedia('(max-width:700px),(max-height:590px)')
+ let active='',saved=null,instance,owner,gen=0,clock,shareState,elapsed=0,slow=0,fast=0,audio=null,fx=0,paintOverlay,drag
+
  function setQuality(i){
   quality=choices[i]?i:0;save('quality',quality)
-  window.lowPower=quality===1;window.maxDetail=quality===3;window.fastDisplay=quality<2
+  document.body.classList.toggle('glassEffects',quality===3);window.lowPower=quality===1;window.maxDetail=quality===3;window.fastDisplay=quality<2
   window.dispatchEvent(new Event('resize'));slow=fast=0
  }
  setQuality(load('quality',0))
  document.addEventListener('change',e=>{if(e.target.id==='qualityPreset'){setQuality(+e.target.value);api.syncSpeed()}})
  $('modes').innerHTML=dock
+ $('currentMode').onclick=e=>{e.stopPropagation();menu()}
  $('rail').innerHTML=icon('layers')+' Shortcuts'
  $('rail').onclick=()=>{const v=document.body.classList.toggle('railOff');$('rail').setAttribute('aria-expanded',!v)}
  $('dismiss').onclick=()=>{save('dismiss',true);$('invite').hidden=true}
@@ -92,6 +104,8 @@ export function setup(api){
  function share(){
   const o=view.pose(),p={id:active||'home',date:Math.round(clock?.epoch??s.date),pose:[o.yaw,o.elev,o.x,o.y,o.z,+o.displayScale],seed:shareState?.seed??2077,scenario:shareState?.scenario||0,fx}
   if(active==='birthday')return
+  if(shareState?.settings)p.settings=shareState.settings
+  if(shareState?.roche)p.roche=shareState.roche
   const url=location.href.split('#')[0]+'#/v2/'+encodeURIComponent(JSON.stringify(p))
   $('shareURL').value=url;$('linkInfo').textContent=modes[p.id]+' · '+new Date(p.date).toISOString()+' · starting view only'
   $('shareBox').showModal();$('shareURL').select()
@@ -106,7 +120,8 @@ export function setup(api){
   const snap=saved;active='';saved=null;clock=null;shareState=null
   sheet.hidden=stage.hidden=true;document.body.classList.remove('testing');$('space').inert=false
   Object.assign(s,snap.props);view.setPose(snap.camera);api.rotation(snap.spin);api.sync()
-  if(!fromHistory)history.replaceState(null,'',snap.url)
+  if(snap.selected>=0){show(snap.selected);view.restore(snap.previous);s.zoom=snap.previous.zoom}
+  else if(!fromHistory)history.replaceState(null,'',snap.url)
   for(const el of document.querySelectorAll('[data-mode]'))el.classList.toggle('chosen',el.dataset.mode==='home')
   snap.trigger?.focus?.({preventScroll:true})
  }
@@ -114,9 +129,10 @@ export function setup(api){
   if(id==='home'){leave();close();return}
   if(!Object.hasOwn(bundles,id))return
   close(false)
-  if(s.index>=0)api.backHome()
+  const selected=s.index,previous=view.snapshot()
+  if(selected>=0)api.backHome()
   if(!saved){
-   saved={trigger:document.activeElement,url:location.hash.startsWith('#/v2/')?'#/home':location.hash||'#/home',spin:api.spin(),camera:view.pose(),props:{playing:s.playing,date:s.date,rate:s.rate,follow:s.follow,auto:s.auto,group:s.group,flags:{...s.flags}}}
+   saved={selected,previous,trigger:document.activeElement,url:location.hash.startsWith('#/v2/')?'#/home':location.hash||'#/home',spin:api.spin(),camera:view.pose(),props:{playing:s.playing,date:s.date,rate:s.rate,follow:s.follow,auto:s.auto,group:s.group,flags:{...s.flags}}}
    if(!opt.shared)history.pushState({mode:id},'',location.hash||'#/home')
   }
   release();active=id
@@ -158,11 +174,17 @@ export function setup(api){
   if(b.dataset.util)tools(b.dataset.util)
  })
  window.addEventListener('popstate',()=>{if(saved)leave(true);else if(!$('panel').hidden)close()})
+ new MutationObserver(()=>{if(audio&&!$('science').hidden){audio.stop();audio=null}}).observe($('science'),{attributes:true,attributeFilter:['hidden']})
  document.addEventListener('visibilitychange',()=>{if(document.hidden){audio?.stop();audio=null}slow=fast=0})
  document.addEventListener('keydown',e=>{
   if($('shareBox').open){e.stopImmediatePropagation();return}
   if(e.key==='Escape'&&!$('unhide').hidden){$('unhide').click();e.stopImmediatePropagation();return}
   if(!active)return
+  if(e.key==='Tab'){
+   const targets=[...sheet.querySelectorAll('button,input,select,summary,a')].filter(n=>n.offsetWidth&&!n.disabled)
+   if(e.shiftKey&&document.activeElement===targets[0]){e.preventDefault();targets.at(-1)?.focus()}
+   if(!e.shiftKey&&document.activeElement===targets.at(-1)){e.preventDefault();targets[0]?.focus()}
+  }
   e.stopImmediatePropagation()
   if(e.key==='Escape')leave()
   else if(!e.target.matches('input,select,button,textarea'))instance?.key?.(e)
@@ -174,12 +196,12 @@ export function setup(api){
    fast=dt<19?fast+dt:0
    if(!window.lowPower&&slow>2200||window.lowPower&&fast>8500){window.lowPower=!window.lowPower;slow=fast=0;window.dispatchEvent(new Event('resize'))}
   }
-  if(s.index>=0&&audio){audio.stop();audio=null}
+  if((s.index>=0||!$('replay').hidden||!$('observatory').hidden)&&audio){audio.stop();audio=null}
   audio?.update()
   if(!active)return false
   const d=Math.min(.12,dt*.001)
   elapsed+=d
-  if(instance){instance.update?.(d,elapsed);view.refresh()}
+  if(instance)instance.update?.(d,elapsed)
   return true
  }
  if(location.hash.startsWith('#/v2/')){

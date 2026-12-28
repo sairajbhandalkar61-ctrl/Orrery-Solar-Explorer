@@ -1,9 +1,10 @@
 // One transparent drawing surface for detailed planet views. The map and fallback
 // projection remain available when WebGL2 is disabled or its context is lost.
-export function gpuGlobe(canvas){
+export function gpuGlobe(canvas,invalidate){
+ let nightImage,uploaded=false
  let gl,prog,tex,source,locations={},blocked=false
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();blocked=true;canvas.hidden=true})
- canvas.addEventListener('webglcontextrestored',()=>{blocked=false;gl=null;source=null})
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();blocked=true;canvas.hidden=true;invalidate()})
+ canvas.addEventListener('webglcontextrestored',()=>{blocked=false;gl=null;source=null;uploaded=false;invalidate()})
  function init(){
   gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false,depth:false,desynchronized:true})
   if(!gl)throw Error('WebGL2 unavailable')
@@ -24,7 +25,16 @@ export function gpuGlobe(canvas){
   compile(gl.FRAGMENT_SHADER,`#version 300 es
   precision highp float;
   in vec2 xy;
-  uniform sampler2D skin;
+  uniform sampler2D skin,city;
+  uniform float drift;
+  uniform bool lights,clouds;
+  float noise2(vec2 u){
+   vec2 f=fract(u);f=f*f*(3.-2.*f);
+   vec2 h=floor(u);
+   vec4 seed=dot(h,vec2(1.,57.))+vec4(0.,1.,57.,58.);
+   vec4 a=fract(sin(seed)*43758.5453);
+   return mix(mix(a.x,a.y,f.x),mix(a.z,a.w,f.x),f.y);
+  }
   uniform float spin,lat,tilt,illum;
   uniform int body;
   out vec4 frag;
@@ -48,6 +58,16 @@ export function gpuGlobe(canvas){
    float edge=max(.0001,fwidth(radius));
    float alpha=1.-smoothstep(1.-edge,1.+edge,radius);
    if(body==3){
+    if(lights){
+     vec3 n=texture(city,uv).rgb;
+     rgb+=smoothstep(.14,.58,n.r)*vec3(1.,.72,.35)*(.88-.88*smoothstep(0.,.12,light));
+    }
+    if(clouds){
+     float lon=6.2831853*(uv.x+drift);
+     vec2 w=vec2(cos(lon)*5.+sin(lon)*4.,uv.y*29.+sin(lon)*1.6);
+     float wisps=noise2(w)+.52*noise2(w*2.3)+.28*noise2(w*5.7)+.13*noise2(w*12.);
+     rgb=mix(rgb,vec3(.95,.98,1.)*sqrt(light),smoothstep(1.02,1.5,wisps)*.48);
+    }
     rgb+=light*vec3(0.,.036,.115);
     float glow=exp(-max(0.,radius-1.)*65.)*(.14+.46*light);
     rgb=mix(vec3(.18,.55,1.),rgb,alpha);
@@ -57,21 +77,39 @@ export function gpuGlobe(canvas){
   }`)
   gl.linkProgram(prog)
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
-  gl.useProgram(prog);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
+  gl.useProgram(prog)
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+  gl.uniform1i(gl.getUniformLocation(prog,'city'),1)
+  gl.activeTexture(gl.TEXTURE0);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
  }
- return function draw(i,img,x,y,r,spin,lat,tilt,illum){
+ return function draw(i,img,x,y,r,spin,lat,tilt,illum,flags,elapsed){
   if(!img||blocked||i===0||i===6)return false
   try{
    if(!gl)init()
-   let size=r*2.24,n=Math.min(window.maxDetail?2600:1850,Math.ceil(size*Math.min(2,devicePixelRatio)*(window.maxDetail?1.5:1)/128)*128)
+   let size=r*2.24,n=Math.min(window.lowPower?960:window.maxDetail?2600:1850,Math.ceil(size*Math.min(2,devicePixelRatio)*(window.maxDetail?1.5:1)/128)*128)
    if(canvas.width!==n){canvas.width=canvas.height=n;gl.viewport(0,0,n,n)}
    if(img!==source){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
     gl.generateMipmap(gl.TEXTURE_2D);source=img
    }
    const field=k=>locations[k]??=gl.getUniformLocation(prog,k)
+   if(i===3&&flags.lights&&!nightImage){
+    nightImage=new Image();nightImage.onload=invalidate;nightImage.src='assets/textures/night.webp'
+   }
+   if(!uploaded&&nightImage?.naturalWidth){
+    gl.activeTexture(gl.TEXTURE1)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nightImage)
+    gl.activeTexture(gl.TEXTURE0);uploaded=true
+   }
+   gl.uniform1i(field('lights'),uploaded&&flags.lights?1:0)
+   gl.uniform1i(field('clouds'),flags.clouds&&!window.lowPower?1:0)
+   gl.uniform1f(field('drift'),elapsed*.003)
    gl.uniform1i(field('body'),i);gl.uniform1f(field('lat'),lat);gl.uniform1f(field('tilt'),tilt)
    gl.uniform1f(field('spin'),spin+(i===3?1.72:i===5?.5:0));gl.uniform1f(field('illum'),illum)
    canvas.style.width=canvas.style.height=size+'px'

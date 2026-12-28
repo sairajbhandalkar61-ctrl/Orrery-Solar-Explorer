@@ -1,8 +1,8 @@
 import {radii,masses,roche,G,TAU,random,clamp} from './math.js'
 import {$,label,ellipse,dot,select,slider,how} from './ui.js'
 const bodies=[6,3,5]
-export function enter({body,clock:k,drawBody,params,stage,s}){
- let host,R,rho,r,limit,D,phase,age=0,origin,particles,pin,period,contact,ratio
+export function enter({body,clock:k,drawBody,params,stage,s,opts}){
+ let approach,host,R,rho,r,limit,D,phase,age=0,origin,particles,pin,period,contact,ratio
  body.innerHTML=select('host','Planet',['Saturn','Earth','Jupiter'])+select('material','Moon composition',['Comet ice','Rock','Iron-rich'])+
  '<div class="readout" id="boundary"></div>'+slider('separation','Centre distance · planet radii',1,6,4,.01)+
  '<div class="group"><button id="inward" class="primary">Move inward</button><button id="again">Reset moon</button></div>'+
@@ -19,6 +19,7 @@ export function enter({body,clock:k,drawBody,params,stage,s}){
  function update(){
   D=+$('separation').value;ratio=(limit/D)**3
   for(const key of ['separation','rho','size'])$(key+'Out').textContent=$(key).value
+  if(!phase&&!k.playing)params.roche=[+$('rho').value,r,D,+$('rocheSpeed').value]
   $('boundary').style.color=ratio<.75?'#8be9fd':ratio<1?'#ffb347':'#ff5574'
   $('boundary').textContent='Roche limit '+limit.toFixed(3)+' R · '+Math.round(R*limit).toLocaleString()+' km\nAltitude '+Math.round((D-1)*R).toLocaleString()+' km · tides '+ratio.toFixed(2)+'×'
   if(!phase&&D<=Math.max(contact,limit)){
@@ -34,19 +35,25 @@ export function enter({body,clock:k,drawBody,params,stage,s}){
   }
   $('fate').textContent=phase===2?'Surface impact comes before the fluid boundary.':phase?'Illustration · the mantle spreads into a ring as a surviving core falls inward.':'Drag the moon or move the distance slider. A tidal ratio above one crosses the fluid threshold.'
  }
+ $('rocheSpeed').onchange=()=>{params.roche[3]=+$('rocheSpeed').value}
  $('again').onclick=$('host').onchange=$('size').oninput=$('rho').oninput=init
  $('material').onchange=e=>{$('rho').value=[1,3.3,7.8][e.target.value];init()}
  $('separation').oninput=update
- $('inward').onclick=()=>{if(age>11){init();return}k.playing=!k.playing;$('inward').textContent=k.playing?'Pause':'Resume'}
+ $('inward').onclick=()=>{if(age>11){init();return}if(!phase&&!k.playing){approach=D;k.seconds=0}k.playing=!k.playing;$('inward').textContent=k.playing?'Pause':'Resume'}
  function move(e){if(!pin||phase)return;$('separation').value=clamp(Math.hypot(e.offsetX-pin.x,(e.offsetY-pin.y)/.53)/pin.r,1,6);update()}
  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);move(e)}
  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))move(e)}
  init()
+ if(opts.roche){
+  const [density,size,d,speed]=opts.roche
+  $('rho').value=density;$('size').value=size;$('rocheSpeed').value=speed
+  init();$('separation').value=d;update()
+ }
  return {update(dt){
   if(!k.playing)return
   const d=dt*[.2,1,5][+$('rocheSpeed').value]
-  if(!phase){k.seconds+=d;$('separation').value=4+Math.max(0,limit+.45-4)-k.seconds*.7
-   if(D<+$('separation').value)$('separation').value=Math.max(1,D-.01)
+  if(!phase){k.seconds+=d;$('separation').value=approach-k.seconds*.7
+
    update()
   }else{age+=d;if(age>11){k.playing=false;$('inward').textContent='Replay'}}
  },draw(c,w,h,t){

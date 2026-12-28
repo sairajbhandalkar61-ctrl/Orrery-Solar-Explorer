@@ -14,7 +14,7 @@ for(const i of worldIds.slice(10)){
  world[i]=bodies[i][0];obliquity[i]=-.12;colors[i]='#c7d7e7'
 }
 export function drawBody(ctx,i,x,y,r,a,lat=0){
- globe(ctx,i,x,y,r,-1,-1,0,true,a,lat)
+ globe(ctx,i,x,y,r,-1,-1,0,r>75,a,lat)
 }
 
 const tilt=.49
@@ -240,10 +240,10 @@ function sky(ctx,w,h,ang,el,show){
 }
 export function renderer(state,choose){
  const canvas=document.getElementById('system'),back=document.getElementById('sky'),layer=document.getElementById('labels')
- const hd=document.getElementById('planetGPU'),detail=gpuGlobe(hd)
+ const hd=document.getElementById('planetGPU'),detail=gpuGlobe(hd,()=>version++)
  let spinning=false,displayScale=false,orbitCache=[]
  const ctx=canvas.getContext('2d',{desynchronized:true}),bg=back.getContext('2d',{alpha:false,desynchronized:true})
- let beltLayer=surface(1),beltKey=''
+ let beltLayer=surface(1)
  beltLayer.setAttribute('aria-hidden','true')
  beltLayer.style.cssText='position:fixed;inset:0;pointer-events:none;width:100%;height:100%'
  canvas.before(beltLayer)
@@ -264,6 +264,8 @@ export function renderer(state,choose){
   ctx.restore()
  }
  function resize(){
+  // A hidden map must keep its last usable drawing buffer until it is visible.
+  if(!space.clientWidth||!space.clientHeight)return
   w=space.clientWidth;h=space.clientHeight
   const layout=getComputedStyle(space),detailBox=getComputedStyle(space,'::before')
   const top=parseFloat(layout.paddingTop),bottom=h-parseFloat(layout.paddingBottom)
@@ -275,7 +277,7 @@ export function renderer(state,choose){
   const shortSide=vertical?width:height,longSide=vertical?height:width
   homeTilt=compact()?Math.asin(clamp(shortSide/longSide-.09,.32,.78)):tilt
   if(defaultView){elev=homeTilt;if(snap)snap.e=homeTilt}
-  version++;orbitCache=[];beltKey='';starTile=null
+  version++;orbitCache=[];starTile=null
   const dpr=Math.min(window.lowPower?1:3,window.fastDisplay?(compact()?2:1.25):3,window.maxDetail?Math.max(1.5,devicePixelRatio):devicePixelRatio,window.maxDetail?2.5:2,Math.sqrt(8500000/(w*h)))
   for(let c of [canvas,back]){
    c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px'
@@ -293,8 +295,12 @@ export function renderer(state,choose){
   const end=sideways()?right-w*.37-8:right
   return {x:(left+end)/2,y:(detailBottom+detailTop)/2,width:end-left,height:Math.max(60,detailBottom-detailTop)}
  }
+ const wells=new Float32Array(9*4)
+ const massScale=[1.98847e30,3.3011e23,4.8675e24,5.97237e24,6.4171e23,1.8982e27,5.6834e26,8.681e25,1.02413e26]
+ massScale.forEach((m,i)=>wells[4*i+3]=5200*(m/massScale[0])**.15)
  let lastStill='',pathStamp=''
  function frame(time){
+  if(!w||!h){resize();if(!w||!h)return}
   let dt=Math.min(.18,(time-last)/1000);last=time
   if(state.playing)elapsed+=dt
   if(spinning&&state.index<0&&!ptrs.size&&!snap)yaw+=dt*.105
@@ -311,7 +317,7 @@ export function renderer(state,choose){
   phaseLight=state.light??.64
   if(state.index>=0&&state.index!==14&&state.auto&&fly>.85&&!snap&&!ptrs.size&&!state.group)spin+=dt*.128
   if(Math.abs(state.zoom-zoom)<.0002)zoom=state.zoom
-  const still=!state.playing&&!spinning&&!snap&&!ptrs.size&&!state.showCraft&&zoom===state.zoom&&
+  const still=!state.experiment&&!state.playing&&!spinning&&!snap&&!ptrs.size&&!state.showCraft&&zoom===state.zoom&&
     (state.index<0?fly===0:fly===1&&!state.auto)&&!state.overlay
   const key=still?[state.date,state.index,version,yaw,elev,panX,panY,spin,latitude,zoom,hover,state.group,displayScale,state.perspective,state.follow,state.syncSpin,state.light,...Object.values(state.flags)].join():''
   if(key&&key===lastStill)return
@@ -352,6 +358,7 @@ export function renderer(state,choose){
    let r=displayScale?o.a*22.6:distance[i]
    axis.push(r)
    const v=refine(i,day,pos(o,o.E,o.a))
+   if(state.overlay)for(let k=0;k<3;k++)wells[i*4+k]=v[k]*r/o.a
    positions.push(project(v[0]*r/o.a,v[1]*r/o.a,v[2]*r/o.a))
   }
   if(state.follow>0&&state.index<0){
@@ -447,20 +454,21 @@ export function renderer(state,choose){
   }
   scene=positions.map(([x,y,z],i)=>({x,y,z,r:radii[i],i})).filter(b=>b.i!==9||state.flags.moon&&!displayScale||active===9)
   zsort=scene.slice().sort((a,b)=>(a.i===active?1e6:a.z)-(b.i===active?1e6:b.z))
+  if(!focus)state.overlay?.(ctx,positions,project,mag,day,displayScale,w,h,state.perspective,wells,true)
   for(let b of zsort){
    let {i,x,y,r}=b
    let on=i===active&&focus>.03
    if(!on&&focus>.998||x+r*4<0||x-r*4>w||y<-r*4||y-r*4>h)continue
    ctx.globalAlpha=on?1:1-focus
    const angle=(on?spin:0)+((!on||state.syncSpin)?((day-9997)/days[i]%1)*TAU:0)
-   const showHD=on&&focus===1&&detail(i,textures[i],x,y,r,angle,latitude,obliquity[i],phaseLight)
+   const showHD=on&&focus===1&&detail(i,textures[i],x,y,r,angle,latitude,obliquity[i],phaseLight,state.flags,elapsed)
    if(!showHD)globe(ctx,i,x,y,r,ox-x,oy-y-42*mag,elapsed*1000,on&&focus>.32,angle,on?latitude:0)
    if(hover===i&&state.index<0){
     ctx.lineWidth=1.25;ctx.strokeStyle='#82f2ffc4';ctx.beginPath();ctx.arc(x,y,r+7,0,TAU);ctx.stroke()
    }
   }
   ctx.globalAlpha=1
-  if(!focus)state.overlay?.(ctx,positions,project,mag,day,displayScale)
+  if(!focus)state.overlay?.(ctx,positions,project,mag,day,displayScale,w,h,state.perspective,wells,false)
   let used=[]
   const margin=mob?6:7,lo=mob?bounds.top+17:85,hi=mob?bounds.bottom-17:h-96
   const minX=mob?Math.max(6,bounds.left-5):margin,maxX=mob?Math.min(w-6,bounds.right+5):w-margin
@@ -569,6 +577,8 @@ export function renderer(state,choose){
  function scaleBy(k){state.zoom=clamp(state.zoom*k,state.index<0?.42:.45,state.index<0?8:2.85)}
  area.addEventListener('wheel',e=>{e.preventDefault();scaleBy(Math.exp(-clamp(e.deltaY,-240,240)*.0018))},{passive:false})
  return {frame,scaleBy,
+  snapshot(){return {yaw,elev,panX,panY,zoom,roll,spin,latitude,fly,focus,focused,defaultView,displayScale}},
+  restore(o){({yaw,elev,panX,panY,zoom,roll,spin,latitude,fly,focus,focused,defaultView,displayScale}=o);snap=null;version++},
   spinView(v){spinning=v},
   distances(v){displayScale=v;state.zoom=1},
   vantage(a){

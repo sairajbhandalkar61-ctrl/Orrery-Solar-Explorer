@@ -8,7 +8,25 @@ lamp.position.set(5,4,6)
 const rim=new THREE.DirectionalLight(0x9bcaff,2)
 rim.position.set(-5,2,-3)
 scene.add(group,lamp,rim,new THREE.HemisphereLight(0xffffff,0x96add1,1.65))
-let gl,cache={},prev=''
+let gl,cache={},prev='',previousSize=''
+const lru=[]
+function evict(name){
+ const index=lru.indexOf(name)
+ if(index>=0)lru.splice(index,1)
+ lru.push(name)
+ while(lru.length>3){
+  const key=lru.shift()
+  cache[key]?.traverse(o=>{
+   if(!o.isMesh)return
+   o.geometry.dispose()
+   for(const m of [o.material].flat()){
+    for(const value of Object.values(m))if(value?.isTexture)value.dispose()
+    m.dispose()
+   }
+  })
+  delete cache[key]
+ }
+}
 export async function model(key,state,target=host){
  if(!gl){
   const canvas=document.createElement('canvas')
@@ -26,11 +44,14 @@ export async function model(key,state,target=host){
   obj.position.sub(bounds.getCenter(new THREE.Vector3()))
   let norm=new THREE.Group();norm.add(obj);norm.scale.setScalar(3.03/size);cache[key]=norm
  }
+ const model=cache[key]
  return function show(time,alpha,spin,lat,zoom,mob,box){
-  if(target.firstChild!==gl.domElement){target.replaceChildren(gl.domElement);group.clear();group.add(cache[key]);prev=''}
+  if(target.firstChild!==gl.domElement){target.replaceChildren(gl.domElement);group.clear();group.add(model);cache[key]=model;evict(key);prev=''}
   let w=target===host?innerWidth:target.clientWidth,h=target===host?innerHeight:target.clientHeight,dim=[w,h,zoom,window.maxDetail,target===host].join(':')
   if(dim!==prev){
-   prev=dim;if(gl.isWebGLRenderer)gl.setPixelRatio(Math.min(Math.sqrt(8000000/(w*h)),window.maxDetail?Math.min(2.5,Math.max(1.5,devicePixelRatio)):Math.min(2,devicePixelRatio)));gl.setSize(w,h);camera.aspect=w/h
+   prev=dim
+   const size=[w,h,window.maxDetail,devicePixelRatio,window.lowPower].join()
+   if(size!==previousSize){previousSize=size;if(gl.isWebGLRenderer)gl.setPixelRatio(Math.min(Math.sqrt(8000000/(w*h)),window.maxDetail?Math.min(2.5,Math.max(1.5,devicePixelRatio)):Math.min(2,devicePixelRatio)));gl.setSize(w,h)}camera.aspect=w/h
    let centerX=mob?w*.5:(w-Math.min(398,Math.max(320,w*.29)))*.538,centerY=mob?(h*.61+5)*.5:h*.47
    if(target!==host){centerX=w*.5;centerY=h*.5}
    else if(box){centerX=box.x;centerY=box.y}

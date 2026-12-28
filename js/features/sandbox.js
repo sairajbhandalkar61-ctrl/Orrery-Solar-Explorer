@@ -4,7 +4,7 @@ import {$,label,dot,select,slider,how,date,badge} from './ui.js'
 const presets=['Control','Second moon','Missing Sun','Jupiter near Earth','Non-rotating Earth','Double gravity','Compact intruder','Rogue star','Binary stars']
 const info=['Change one condition and watch the new path diverge from the control.','Two moons start on opposite sides. This is a magnified view centred on Earth.','Without the Sun, planets continue along their tangents and attract one another.','Jupiter starts at lunar distance with lunar speed. Impact stops the calculation.','Earth stops spinning relative to the stars. Its orbital velocity is unchanged.','Every gravitational acceleration doubles at the starting epoch. Speeds are initially unchanged.','A two-solar-mass point enters on a hyperbolic path. No general relativity.','This half-solar-mass star starts above two-body escape speed.','Two equal stars orbit their common centre. The control still shows the original Solar System.']
 export function enter({body,stage,clock:k,params,drawBody,launch,opts,signal}){
- let cfg,list,base,energy,ctrl,dt,acc=0,impact,near,history=[],mapping,pointer,preview,changed
+ let cfg,list,base,energy,ctrl,dt,acc=0,impact,near,history=[],mapping,pointer,preview
  body.innerHTML=select('preset','What if?',presets)+'<p id="premise"></p><div class="group"><button class="primary" id="run">Run</button><button id="step">Step</button><button id="undo">Undo</button></div><div id="drift" class="readout"></div>'+
  '<label><input type="checkbox" id="reference" checked> Compare with original</label>'+select('target','Target',names.slice(1))+slider('solarMass','Sun mass ×',.1,3,1,.1)+slider('gravity','Gravity ×',.1,3,1,.1)+slider('velocity','Initial speed ×',0,2,1,.05)+
  '<div class="group"><button id="remove">Remove target</button><button id="clear">Reset Solar System</button><button data-mode="studio">Planet Studio</button></div><p>Drag in space to launch a probe. A dotted line previews its path. Edits restart the run at the same epoch.</p>'+
@@ -14,16 +14,19 @@ export function enter({body,stage,clock:k,params,drawBody,launch,opts,signal}){
  }
  reset(params.scenario<presets.length?params.scenario:0)
  if(opts.planet)cfg.planet=opts.planet
+ if(opts.settings)Object.assign(cfg,opts.settings)
  const run=val=>{k.playing=val;$('run').textContent=val?'Pause':impact?'Replay':'Run'}
  function restart(){
   impact='';params.scenario=cfg.scenario
+  params.settings={mass:cfg.mass,velocity:cfg.velocity,gravity:cfg.gravity,body:cfg.body,remove:cfg.remove}
+  $('shareExperiment').hidden=!!(cfg.launch||cfg.planet)
   list=build(k.epoch,cfg);base=solar(k.epoch);energy=invariants(list,cfg.gravity);ctrl=invariants(base)
   k.seconds=acc=0;near=Infinity;dt=cfg.scenario===3?20:cfg.scenario===1?300:14400
   run(false);$('preset').value=cfg.scenario;$('target').value=cfg.body-1
   $('premise').textContent=info[cfg.scenario]+(cfg.planet?' Added '+cfg.planet.name+'.':'')
   for(const n of ['solarMass','gravity','velocity'])$(n).value=$(n+'Out').textContent=n==='solarMass'?cfg.mass:cfg[n]
   $('remove').disabled=cfg.scenario===8;$('remove').textContent=cfg.remove?'Restore target':'Remove target'
-  $('undo').disabled=!history.length;changed=true;telemetry()
+  $('undo').disabled=!history.length;telemetry()
  }
  function edit(fn){history.push(structuredClone(cfg));if(history.length>40)history.shift();fn();restart()}
  $('preset').onchange=e=>edit(()=>reset(+e.target.value))

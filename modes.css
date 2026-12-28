@@ -93,3 +93,11 @@ body.clean>:not(#space,#unhide),.clean #labels{display:none!important}
 }
 @media(max-height:590px) and (max-width:640px){body:not(.focus) #maptools{display:none}}
 [hidden]{display:none!important}
+body:not(.glassEffects) :is(#modes,#invite,#rail,#experiment){backdrop-filter:none}
+#labels .tag::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+#more,#currentMode{touch-action:manipulation}
+#zoneSelect{background:#19191c;color:#fff;min-height:44px;border:1px solid #ffffff44;border-radius:10px;padding:0 10px}
+@media(max-width:640px) and (orientation:portrait) and (max-height:590px){
+ body:not(.focus) #maptools{display:flex}
+ #maptools .buttons{height:44px}
+}

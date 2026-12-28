@@ -10,7 +10,7 @@ import {renderer,preview,solarDistance,texture} from './render.js'
 import {bodies,articles} from './data.js'
 import {urls,photos} from './links.js'
 const $=s=>document.getElementById(s)
-const state={light:.64,group:false,follow:-1,syncSpin:false,perspective:false,date:Date.parse('2027-05-17T12:00:00Z'),playing:true,rate:3600,index:-1,zoom:1,flags:{orbits:true,labels:true,stars:true,asteroids:true,moon:true},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true}
+const state={light:.64,group:false,follow:-1,syncSpin:false,perspective:false,date:Date.parse('2027-05-17T12:00:00Z'),playing:true,rate:3600,index:-1,zoom:1,flags:{orbits:true,labels:true,stars:true,asteroids:true,moon:true,clouds:true,lights:true},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true}
 let revision=0,anchorData=null,orbitAuto=false,metric=false
 window.fastDisplay=true
 state.auto=!state.reduced
@@ -23,6 +23,9 @@ let menu='',lastButton=null,tab=0,tour=-1,topview=false,live=false,timer,token=0
 let rates=[1,60,3600,21600,86400,604800,2592000,31557600]
 let rateNames=['1 sec/sec','1 min/sec','1 hr/sec','6 hr/sec','1 day/sec','1 wk/sec','30 d/sec','1 yr/sec']
 const start=Date.UTC(1800,0,1),end=Date.UTC(2050,11,31,23,59,59)
+let zone='UTC'
+try{zone=['IST','Local'].includes(localStorage.getItem('orreryZone'))?localStorage.getItem('orreryZone'):'UTC'}catch{}
+const zoned=ms=>new Date(ms+(zone==='IST'?330:zone==='Local'?-new Date(ms).getTimezoneOffset():0)*60000)
 const dateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})
 const tourStops=[0,1,2,3,9,4,5,6,7,8]
 function notify(text){$('toast').textContent=text;$('toast').classList.add('on');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('on'),2900)}
@@ -147,6 +150,10 @@ function resolution(){
 function viewOptions(){
  const i=state.index
  let html=head('View options')+resolution()
+ if(i===3){
+  for(const [key,name] of [['lights','NASA night lights · 2016'],['clouds','Drifting clouds · illustration']])html+='<button class="toggle" role="switch" data-flag="'+key+'" aria-checked="'+state.flags[key]+'">'+name+'<span></span></button>'
+  html+='<p class="hint">Clouds are procedural and turn off in Battery Saver. Both effects require WebGL. '+link('https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/','NASA Black Marble')+'</p>'
+ }
  if(worldIds.includes(i)||craftIds.includes(i))html+='<label class="slider">Lighting<input id="illum" type="range" min="0" max="100" value="'+Math.round(100*state.light)+'"></label>'
  if(worldIds.includes(i)){
   html+='<button class="toggle" role="switch" aria-checked="'+state.syncSpin+'" id="rateSpin">Spin with simulation time<span></span></button><p class="hint">Uses each world’s approximate day length. The initial longitude is illustrative.</p><button class="item short" data-act="compare">Compare worlds</button>'
@@ -176,10 +183,17 @@ function sources(){
  open('sources',head('Sources and credits')+'<p>Orrery is an independent educational project by Sairaj Bhandalkar. Models and scientific observations are credited to their creators. This project is not affiliated with NASA.</p><h3>Data and 3D models</h3><p>Planetary positions use NASA/JPL’s approximate elements. The star field uses the 2020 deep star map by NASA’s Scientific Visualization Studio, with an illustrative foreground. Surface textures were reprojected from NASA models.</p><div class="refList">'+link('https://ssd.jpl.nasa.gov/planets/approx_pos.html','JPL')+link('https://svs.gsfc.nasa.gov/4851/','Deep Star Maps')+link('models','NASA 3D Resources')+link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/','Planetary fact sheet')+'</div><p>Models by NASA VTAD, NASA/JPL-Caltech, NASA Ames, NASA Goddard and DigitalSpace Corporation. Select a model for its source. Webb, Perseverance and two spacesuit models use simplified geometry for mobile playback. Some surfaces have areas with limited imagery. The black hole renderer and spiral galaxy are original educational visualizations.</p><div class="refList">'+link('https://ssd.jpl.nasa.gov/sats/elem/sep.html','Moon orbits')+link('https://ssd.jpl.nasa.gov/sats/phys_par/','Moon sizes')+link('https://science.nasa.gov/wp-content/uploads/2024/08/nasa-eyes-for-museums-relevant-links.pdf','NASA Eyes toolkit')+'</div><h3>Observations and missions</h3><div class="refList">'+link('webbg','Webb')+link('nasa','NASA Images')+link('eht','EHT & ESO')+link('isrogallery','ISRO')+link('nasaSocial','NASA channels')+link('esaSocial','ESA channels')+'</div><h3>Further study</h3><div class="refList">'+link('eyes','NASA Eyes')+link('gal','Galaxies')+link('spiral','Spiral arms')+link('big','The universe')+link('dark','Dark energy')+link('matter','Dark matter')+link('star','Stars')+link('orbits','Kepler’s laws')+link('dev','Spiral rendering')+'</div><p class="caption">Includes '+link('js/three-license.txt','Three.js')+', '+link('assets/roboto-license.txt','Roboto')+', '+link('assets/space-grotesk-license.txt','Space Grotesk')+' and '+link('assets/dm-mono-license.txt','DM Mono')+'.</p>','center')
 }
 function calendar(){
- let date=new Date(state.date).toISOString()
- open('calendar',head('Set simulation time')+'<form id="chooseTime"><label class="formrow">Date<input name="day" type="date" value="'+date.slice(0,10)+'" min="1800-01-01" max="2050-12-31" required></label><label class="formrow">Time (UTC)<input name="time" type="time" value="'+date.slice(11,16)+'" required></label><div class="footer"><button class="soft" type="button" data-act="now">Now</button><button class="cta">Set date</button></div></form>','bottom')
+ let date=zoned(state.date).toISOString()
+ open('calendar',head('Set simulation time')+'<form id="chooseTime"><label class="formrow">Display zone<select id="zoneSelect"><option>UTC</option><option>IST</option><option>Local</option></select></label><label class="formrow">Date<input name="day" type="date" value="'+date.slice(0,10)+'" min="1800-01-01" max="2050-12-31" required></label><label class="formrow">Time<input name="time" type="time" value="'+date.slice(11,16)+'" required></label><div class="footer"><button class="soft" type="button" data-act="now">Now</button><button class="cta">Set date</button></div></form>','bottom')
+ $('zoneSelect').value=zone
+ $('zoneSelect').onchange=e=>{
+  zone=e.target.value;try{localStorage.setItem('orreryZone',zone)}catch{}
+  clockLast='';tick()
+  const stamp=zoned(state.date).toISOString()
+  $('chooseTime').elements.day.value=stamp.slice(0,10);$('chooseTime').elements.time.value=stamp.slice(11,16)
+ }
  $('chooseTime').onsubmit=e=>{e.preventDefault();let data=new FormData(e.currentTarget)
-  let d=Date.parse(data.get('day')+'T'+data.get('time')+':00Z')
+  let d=Date.parse(data.get('day')+'T'+data.get('time')+':00'+(zone==='IST'?'+05:30':zone==='UTC'?'Z':''))
   if(!isFinite(d)||d<start||d>end)return
   state.date=d;live=false;close();sync()
  }
@@ -213,13 +227,13 @@ const clockInk=clockCanvas.getContext('2d',{desynchronized:true})
 clockInk.font='24px Mono, monospace'
 clockInk.fillStyle='#acbdd1'
 function tick(){
- let date=new Date(state.date)
+ let date=zoned(state.date)
  const stamp=date.toISOString()
  if(clockLast===stamp.slice(0,19))return
  clockLast=stamp.slice(0,19)
  const day=dateFormat.format(date)
  if($('date').textContent!==day)$('date').textContent=day
- const utc=stamp.slice(11,19)+' UTC'
+ const utc=stamp.slice(11,19)+' '+(zone==='Local'?'LOC':zone)
  clockCanvas.setAttribute('aria-label',utc)
  clockInk.clearRect(0,0,240,34);clockInk.fillText(utc,0,25)
  if(state.index>0&&state.index<9&&$('distance')){
@@ -279,6 +293,7 @@ function show(i,guide=false){
  info.innerHTML='<div class="head"><span class="kicker">'+(guide?'Tour '+(tour+1)+' / 10 · ':'')+type+'</span>'+closeBtn()+'</div><h1>'+name+'</h1><p>'+desc+'</p>'+(guide?'<div class="footer">'+link(key,'Model source')+controls+'</div>':'')+'<div class="stats">'+facts+'</div><div class="footer">'+pic+(!guide?link(key,'Source')+controls:'<button class="link" data-act="exit">End tour</button>')+'</div>'
  const extras=[]
  if(!guide&&i!==14){
+  if(i===3||i===4)extras.push('<button class="soft" data-mode="mail">Send a signal to Mars</button>')
   if(groups[i])extras.push('<button class="soft" data-act="moons">Moon orbits</button>')
   if(satellites[i])extras.push('<button class="soft" data-object="'+satellites[i][0]+'">'+bodies[satellites[i][0]][0]+'</button>')
   if(worldIds.includes(i))extras.push('<button class="soft" data-act="compare">'+icon('compare')+'Compare</button>')
