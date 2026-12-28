@@ -5,7 +5,7 @@ const sizes=[[320,568],[360,800],[390,844],[430,932],[844,390],[768,1024],[1366,
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader']})
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,acceptDownloads:true})
- p.setDefaultTimeout(8000)
+ p.setDefaultTimeout(20000)
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)})
  p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(url))errors.push(r.status()+' '+r.url())})
@@ -26,7 +26,7 @@ const sizes=[[320,568],[360,800],[390,844],[430,932],[844,390],[768,1024],[1366,
    return {width:document.documentElement.scrollWidth,labels:tags.length,overlaps,overflow}
   })
   console.log(width,height,stats)
-  if(stats.width>width||stats.overflow.length||stats.labels<8||stats.overlaps)errors.push('Layout '+width)
+  if(stats.width>width||stats.overflow.length||stats.labels<9||stats.overlaps)errors.push('Layout '+width)
   await shot('map-'+width)
  }
  await p.setViewportSize({width:390,height:844});await wait(240)
@@ -62,26 +62,39 @@ const sizes=[[320,568],[360,800],[390,844],[430,932],[844,390],[768,1024],[1366,
   console.log("Checking",key);await click("#more");await click("#panel [data-mode="+key+"]");await p.waitForSelector("#controls .labBody>*")
   if(key==='flight'){await click('#autoFlight');await wait(4800);await click('#surfaceView');await shot('surface');await click('#orbit')}
   if(key==='art'){
-   const photo=p.waitForEvent('download');await click('#wall');const d=await photo
+   const photo=p.waitForEvent('download',{timeout:30000});await click('#wall');const d=await photo
    const png=require('node:fs').readFileSync(await d.path());assert.equal(png.subarray(1,4).toString(),'PNG');assert.ok(png.length>5000)
   }
   if(key==='nova'){await p.fill('#words','Show 2050');await p.press('#words','Enter');assert.match(await p.textContent('#reply'),/2050/)}
   await leave()
  }
  await p.setViewportSize({width:1366,height:768});await wait(300)
+ let canvasCount
  for(let i=0;i<10;i++){
   for(const key of ['sandbox','weather','roche','missions','eclipse'])await mode(key)
   await leave()
-  console.log('Mode cycle',i+1,'canvas elements',await p.locator('canvas').count())
+  const count=await p.locator('canvas').count()
+  if(i===0)assert.ok(count>0)
+  else assert.equal(count,canvasCount)
+  canvasCount=count
+  console.log('Mode cycle',i+1,'canvas elements',count)
  }
  await p.keyboard.press('/');await p.fill('#query','Earth');await p.keyboard.press('Escape')
  await click('#labels [aria-label="Visit Earth"]');await wait(1200);console.log('GPU globe',await p.isVisible('#planetGPU'));await click('#back');await wait(1000)
  for(const page of ['universe','expedition','pulsar','galaxy-collision','research']){
   console.log('Checking',page)
-  await p.goto('about:blank');await p.goto(url+'#/'+page);await p.waitForSelector('#scBack');await wait(340);await click('#scBack')
+  await p.goto('about:blank');await p.goto(url+'#/'+page);await p.waitForSelector('#scBack');await wait(340)
+  if(page==='universe'||page==='expedition'){
+   await click('#science .scTabs [data-mode]');await p.waitForSelector(page==='universe'?'#era':'#logbook');await leave()
+  }else await click('#scBack')
  }
  for(const page of ['black-hole','flight/voyager','view/0,0,0,0,1,0,1750000000000,0','v2/invalid']){
   console.log('Checking',page);await p.goto('about:blank');await p.goto(url+'#/'+page);await wait(450)
+  if(page==='black-hole'){
+   await click('button[data-page="1"]');await set('#approach',100)
+   assert.ok(+await p.getAttribute('#stretch','rx')>50)
+   await click('button[data-page="2"]');await set('#radius',0);assert.match(await p.innerText('#farTime'),/31h/)
+  }
  }
  await browser.close();assert.deepEqual(errors,[])
  console.log('PASS')

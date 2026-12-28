@@ -34,6 +34,7 @@ export function enter({body,kind,clock:k,launch,show,go,signal}){
   else if(id==='compare'||id==='date')go(id,value)
   else launch(id,{scenario:id==='sandbox'?5:0})
  }
+ if(location.hostname.endsWith(".vercel.app"))explanations(body,signal)
  const API=window.SpeechRecognition||window.webkitSpeechRecognition
  $('voice').hidden=!API;$('read').hidden=!window.speechSynthesis;$('silence').hidden=!API&&!window.speechSynthesis
  if(!API)$('voiceHint').textContent='Speech recognition unavailable. Type a command or select an example.'
@@ -52,4 +53,28 @@ export function enter({body,kind,clock:k,launch,show,go,signal}){
   for(let i=0;i<12;i++)ellipse(c,w/2,h/2,r,r*(.1+.85*Math.abs(Math.sin(i*.5+t*.3))),'#8be9fd66')
   dot(c,w/2,h/2,6,'#fff',22);label(c,'N O V A',w/2,h*.85,'#fff',18)
  }}
+}
+
+async function explanations(body,signal){
+ try{
+  const status=await fetch('/api/nova',{signal})
+  if(!status.ok||!(await status.json()).enabled||signal.aborted)return
+  const panel=document.createElement('details')
+  panel.innerHTML='<summary>Optional AI explanations</summary><p>Choose a topic to send a fixed science question. Your typed commands and recordings are excluded. Check the answer against the sources in each experiment.</p><div class="group"></div><p role="status"></p>'
+  body.append(panel)
+  const result=panel.lastElementChild
+  for(const [topic,title] of Object.entries({mail:'Mars signals',roche:'Tides',eclipse:'Totality',sandbox:'Gravity'})){
+   const b=document.createElement('button');b.textContent=title;panel.querySelector('div').append(b)
+   b.onclick=async()=>{
+    const buttons=panel.querySelectorAll('button')
+    buttons.forEach(x=>x.disabled=true);result.textContent='Requesting explanation…'
+    try{
+     const res=await fetch('/api/nova',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic}),signal})
+     if(!res.ok)throw Error()
+     result.textContent=(await res.json()).answer
+    }catch{result.textContent='Explanation unavailable. The local guide is ready.'}
+    finally{buttons.forEach(x=>x.disabled=false)}
+   }
+  }
+ }catch{/* Static deployments and offline mode use local rules. */}
 }

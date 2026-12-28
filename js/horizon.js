@@ -144,6 +144,7 @@ export function model(settings){
   let Cx=(W-panel)*.5,Cy=H*(settings.cinema?.49:mob?.31:.47)
   let rad=Math.min((W-panel)/17.4,H*(settings.cinema?.071:mob?.05:.066))*zoom
   if(box&&!settings.cinema){Cx=box.x;Cy=box.y;rad=Math.min(box.width/17.4,box.height*.095)*zoom}
+  rad*=1+1.9*(settings.approach||0)**2
   const tilt=Math.min(1.565,Math.max(.015,Math.abs(.117+lat)))
   if(Math.abs(oldTilt-tilt)>.001||Math.abs(oldPhase-spin)>.022)movingUntil=time+130
   let moving=time<movingUntil

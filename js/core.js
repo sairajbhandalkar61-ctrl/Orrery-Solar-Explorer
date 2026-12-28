@@ -87,18 +87,25 @@ export function setup(api){
   import('./features/overlays.js').then(m=>{paintOverlay=m.overlays;s.overlay=fx?(...args)=>paintOverlay(fx,...args):null;view.refresh()})
  }
  function capture(portrait=false,stamp=true,exposure=100,bloom=0){
-  const out=document.createElement('canvas'),c=out.getContext('2d'),w=out.width=portrait?1080:Math.min(3840,Math.max(1920,innerWidth)),h=out.height=portrait?1920:Math.min(4096,Math.round(w*innerHeight/innerWidth))
+  const out=document.createElement('canvas'),c=out.getContext('2d')
+  const factor=Math.min(window.maxDetail?3840:window.lowPower?1440:2400,Math.max(1920,Math.max(innerWidth,innerHeight)*devicePixelRatio))/Math.max(innerWidth,innerHeight)
+  const w=out.width=portrait?1080:Math.round(innerWidth*factor),h=out.height=portrait?1920:Math.round(innerHeight*factor)
   c.fillStyle='#000';c.fillRect(0,0,w,h)
   const k=Math.min(w/innerWidth,h/innerHeight),dx=(w-innerWidth*k)/2,dy=(h-innerHeight*k)/2
-  c.filter='brightness('+exposure+'%)'
+  if(exposure!==100)c.filter='brightness('+exposure+'%)'
+  if(!$('planetGPU').hidden){view.refresh();view.frame(performance.now())}
   for(const layer of document.querySelectorAll('#space>canvas:not([hidden])')){
-   if(layer.id==='planetGPU')continue
+   if(layer.id==='planetGPU'){
+    const r=layer.getBoundingClientRect()
+    c.drawImage(layer,dx+r.x*k,dy+r.y*k,r.width*k,r.height*k);continue
+   }
    c.drawImage(layer,dx,dy,innerWidth*k,innerHeight*k)
   }
   if(bloom){c.filter='blur(10px)';c.globalCompositeOperation='screen';c.globalAlpha=bloom/100;c.drawImage(out,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over'}
   c.filter='none'
   if(stamp){c.fillStyle='#fff';c.font='500 '+Math.round(w*.02)+'px Roboto';c.fillText('ORRERY    /    '+(modes[active]||'Solar System')+(active==='birthday'?'':'    /    '+new Date(clock?.epoch??s.date).toISOString().slice(0,10)),w*.04,h-w*.04)}
-  out.toBlob(blob=>{if(blob){download('Orrery.png',blob);badge('photo-'+(active||'home'))}})
+  const id=active||'home'
+  out.toBlob(blob=>{if(blob){download('Orrery.png',blob);badge('photo-'+id)}else notify('Unable to save this image. Try Battery Saver.')})
  }
  $('unhide').onclick=()=>{document.body.classList.remove('clean');$('unhide').hidden=true}
  function share(){

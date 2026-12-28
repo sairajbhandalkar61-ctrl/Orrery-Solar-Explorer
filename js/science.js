@@ -57,11 +57,18 @@ export function scienceRoom(close,show){
    }).catch(()=>{if(body.isConnected)body.textContent='Could not load this view. Go back and retry.'})
   }
   if(id==='discover')discover(body)
+  if(id==='universe'||id==='expedition'){
+   const b=document.createElement('button')
+   b.dataset.mode=id==='universe'?'history':'passport'
+   b.textContent=id==='universe'?'Time machine':'Passport'
+   box.querySelector('.scTabs .selected').after(b)
+  }
   box.querySelector('.selected').scrollIntoView({block:'nearest',inline:'nearest'})
   $('scBack').focus({preventScroll:true})
  }
  box.onclick=e=>{
   let b=e.target.closest('button');if(!b)return
+  if(b.dataset.mode)quit()
   if(b.dataset.sc)visit(b.dataset.sc)
   if(b.dataset.world){quit();show(+b.dataset.world)}
  }

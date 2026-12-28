@@ -11,3 +11,5 @@ research/atlas/raw-*.json
 research/atlas/midmonth-*.json
 *.fits
 *.fits.gz
+
+!.env.example

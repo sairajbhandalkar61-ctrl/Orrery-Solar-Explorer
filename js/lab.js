@@ -68,11 +68,11 @@ export function bootLab(state,view,close,show,replay){
  $('lens').onclick=()=>{b.lens=!b.lens;if(!b.lens)$('callouts').hidden=true;sync()}
  $('annotate').onclick=()=>{b.lens=true;$('callouts').hidden=!$('callouts').hidden;sync()}
  $('cinema').onclick=()=>{b.cinema=!b.cinema;sync()}
- $('restoreAngle').onclick=()=>{view.reset();b.lens=true;b.flow=1;sync()}
+ $('restoreAngle').onclick=()=>{view.reset();b.lens=true;b.flow=1;b.approach=0;if($('approach')){$('approach').value=0;$('approach').oninput()}sync()}
  function clear(){
   document.body.classList.remove('hole','cinema','moonSystem')
   $('diskbar').hidden=$('callouts').hidden=true
-  b.cinema=false;state.group=false;state.syncSpin=false
+  b.approach=0;b.cinema=false;state.group=false;state.syncSpin=false
   $('moonLabels').replaceChildren()
  }
  function horizon(){document.body.classList.add('hole');$('diskbar').hidden=false;sync();lesson(0)}
@@ -88,7 +88,16 @@ export function lesson(page){
  if(page===2)html+='<p>Compare two clocks. One hovers outside a non-spinning black hole. The other is far away.</p><div class="clockbox"><div class="stat">Nearby clock <b>1 hour</b></div><div class="stat">Distant clock <b id="farTime"></b></div><label for="radius">Distance from center <output id="radii"></output></label><input id="radius" type="range" min="0" max="400" step="1" value="'+Math.round((Math.log10(hr-1)+3)*100)+'"><div class="endcaps"><span>Near horizon</span><span>Farther away</span></div></div><p>Time feels normal locally. Far away, signals from a falling clock arrive increasingly late, red and faint. A falling person can cross the horizon in finite personal time.</p><p>Inside, no clock can hover or send a signal back out. This calculation ends outside the horizon.</p>'+link('https://www.pas.rochester.edu/~kdouglass/Classes/Astr142/lectures/09_lecture.pdf','Clock equation')
  html+='<div class="footer"><button class="link" data-article="1">'+icon('image')+'Real image</button>'+link('https://science.nasa.gov/universe/black-holes/anatomy/','NASA science')+'</div><details><summary>About the model</summary><p>Light rays follow approximate Schwarzschild paths around a non-spinning mass. The hot gas rotates. Texture, color, brightness and playback speed are illustrative. The real image shows Sagittarius A* in radio light.</p><p>For a hovering clock at radius r, distant time equals local time divided by √(1 − Rₛ/r). Rₛ is the horizon radius.</p></details>'
  if(page===0)html+='<button class="scLink" data-sc="pulsar">Explore a pulsar'+icon('right')+'</button>'
+ if(page===1)html+='<div class="clockbox"><label>Approach the black hole<input type="range" id="approach" min="0" max="100" value="'+(black.approach||0)*100+'"></label><svg viewBox="0 0 280 68" width="100%" role="img" aria-label="A body elongates toward a black hole"><circle cx="36" cy="34" r="25" fill="black" stroke="#ffbc67" stroke-width="3"/><ellipse id="stretch" cy="34" fill="#8be9fd"/></svg><p>Gravity pulls harder on the near side. This difference stretches a falling object along the line to the black hole. The zoom and stretching are illustrative.</p></div>'
  pane.innerHTML=html;pane.scrollTop=0
+ if(page===1){
+  const slider=$('approach'),shape=$('stretch')
+  slider.oninput=()=>{
+   const f=black.approach=slider.value/100,a=1+2.45*f**3
+   shape.setAttribute('cx',250-f*110);shape.setAttribute('rx',16*a);shape.setAttribute('ry',16/Math.sqrt(a))
+  }
+  slider.oninput()
+ }
  if(page===2){
   let r=$('radius')
   function update(){

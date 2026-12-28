@@ -41,7 +41,8 @@ function art({body,clock:k,capture,kind}){
  kind('Illustration · orbit art')
  body.innerHTML=select('a','Inner pen',names.slice(1))+select('b','Outer pen',names.slice(1))+slider('spacingDays','Interval · days',1,30,5)+slider('span','Duration · years',1,30,8)+'<label>Ink<input id="ink" type="color" value="#8be9fd"></label><div class="group"><button id="retrace">Replay</button><button id="wall">Save PNG</button></div>'+how('Each line joins two physical projected positions at the same date. The drawing uses the ecliptic plane with equal scales on both axes.')
  $('a').value=1;$('b').value=2
- let strokes,n,extent,ink
+ const paper=document.createElement('canvas'),pen=paper.getContext('2d')
+ let strokes,n,extent,ink,painted=0,dirty=true
  function build(){
   strokes=[];extent=1
   const step=+$('spacingDays').value,days=+$('span').value*365.25
@@ -51,16 +52,23 @@ function art({body,clock:k,capture,kind}){
    const points=['a','b'].map(key=>xyz(+$(key).value+1,start+d*86400000))
    strokes.push(points);extent=Math.max(extent,...points.map(p=>Math.hypot(p[0],p[1])))
   }
-  n=strokes.length
+  n=strokes.length;dirty=true
  }
- body.onchange=build;build();$('retrace').onclick=()=>n=0;$('wall').onclick=()=>capture()
+ body.onchange=build;build();$('retrace').onclick=()=>{n=0;dirty=true};$('wall').onclick=()=>capture()
  return {update(dt){n=Math.min(strokes.length,n+dt*strokes.length/8)},draw(c,w,h){
-  const q=.43*Math.min(w,h)/extent
-  c.strokeStyle=ink;c.globalAlpha=Math.min(.72,120/strokes.length)
-  for(let j=0;j<Math.floor(n);j++){
-   const [a,b]=strokes[j];c.beginPath();c.moveTo(w*.5+a[0]*q,h*.5-a[1]*q);c.lineTo(w*.5+b[0]*q,h*.5-b[1]*q);c.stroke()
+  // Replay appends new strokes once. Rebuild only after edits or a resize.
+  const scale=Math.min(2,c.getTransform().a)
+  const pw=Math.ceil(w*scale),ph=Math.ceil(h*scale)
+  if(dirty||pw!==paper.width||ph!==paper.height){
+   paper.width=pw;paper.height=ph;painted=0;dirty=false
+   pen.scale(pw/w,ph/h);pen.strokeStyle=ink;pen.globalAlpha=Math.min(.72,120/strokes.length)
   }
-  c.globalAlpha=1;dot(c,w/2,h/2,4,'#ffb347')
+  const q=.43*Math.min(w,h)/extent
+  for(;painted<Math.floor(n);painted++){
+   const [a,b]=strokes[painted]
+   pen.beginPath();pen.moveTo(w*.5+a[0]*q,h*.5-a[1]*q);pen.lineTo(w*.5+b[0]*q,h*.5-b[1]*q);pen.stroke()
+  }
+  c.drawImage(paper,0,0,w,h);dot(c,w/2,h/2,4,'#ffb347')
  }}
 }
 function birthday({body,kind,capture,clock:k,s}){
