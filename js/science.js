@@ -2,7 +2,8 @@ import {project} from './project.js'
 import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
-import {signal,pulseScene,encounter} from './skyLab.js'
+import {signal,pulseScene} from './skyLab.js'
+import {encounter,encounterEvents,phaseName} from './encounter.js'
 const pages=['milky-way','universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
 const titles=['Milky Way','Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
 const symbols=['orbit','compass','route','spin','orbit','image','book','compass','solar']
@@ -52,7 +53,7 @@ export function scienceRoom(close,show){
     if(body.isConnected)dispose=m.milkyWay(body,key,()=>{quit();$('brand').click()})
    }).catch(()=>{if(body.isConnected)body.textContent='Could not open the Milky Way. Go back and retry.'})
   }
-  if(['pulsar','galaxy-collision'].includes(id))dispose=scene(body,id==='pulsar')
+  if(['pulsar','galaxy-collision'].includes(id))dispose=scene(body,id==='pulsar',key)
   if(id==='observations')gallery(body,key,visit)
   if(id==='research'&&!key)dispose=project(body)
   const module=id==='research'&&key?'bench':id
@@ -80,7 +81,8 @@ export function scienceRoom(close,show){
  }
  function keys(e){
   if(e.key==='Escape'){
-   if($('mwBack'))$('mwBack').click()
+   if(box.classList.contains('immersive'))($('mwExit')||$('scWide')).click()
+   else if($('mwBack'))$('mwBack').click()
    else if($('scPhoto'))visit('observations')
    else quit()
   }else if(e.key===' '&&!e.target.matches('input,button:not(#scBack),select,a')&&$('scPlay')){e.preventDefault();$('scPlay').click()}
@@ -89,28 +91,33 @@ export function scienceRoom(close,show){
  return {visit,keys}
 }
 
-function scene(root,pulse){
- const o={phase:pulse?.18:0,tilt:48,view:pulse?61:33,zoom:1,yaw:.08,speed:1,fields:true}
+function scene(root,pulse,key){
+ const o={phase:pulse?.18:0,tilt:48,view:pulse?61:26,zoom:1,yaw:pulse?.08:-.26,speed:1,fields:true,origin:false}
  let active=!reduced,max=!!window.maxDetail,data=null,worker=null,raf=0,dirty=true,scale=1,detail=1,viewWide=false
- const plot=pulse?pulseScene:encounter()
- const legend=pulse?'Rotating neutron star':'Restricted gravity model'
+ let orbit=!pulse&&!reduced,events
+ function setOrbit(value){
+  orbit=value;$('scOrbit').setAttribute('aria-pressed',value);dirty=true
+ }
+ const direct=!pulse&&key==='view'
+ const legend=pulse?'Rotating neutron star':'Gravity simulation'
  const overview=pulse?'A spinning neutron star sweeps beams across the sky. When a beam points toward us, we receive a pulse.':'Gravity pulls more strongly on the near side of each galaxy. This difference stretches the disks into tails of stars.'
  root.innerHTML='<div class="scModel"><div id="scStage"><canvas id="scView" tabindex="0" aria-label="'+legend+'. Drag to rotate, pinch or scroll to zoom."></canvas>'+
- '<div class="scHeads"><span class="kicker">'+(pulse?'Slow motion':'24,000 stars')+'</span><strong id="scStatus"></strong></div>'+
+ '<div class="scHeads"><span class="kicker">'+(pulse?'Slow motion':'24,000 tracers')+'</span><strong id="scStatus"></strong></div>'+
+ (pulse?'':'<div class="pairTop"><button data-sc="milky-way/view">'+icon('orbit')+'Milky Way</button><button id="scLeave">'+icon('shrink')+'Controls</button></div>')+
  '<div class="scQuality"><span id="scFPS"></span><button id="scRes" title="Switch between adaptive and maximum resolution">Auto</button></div>'+
- '<div class="scZoom glass">'+cmd('scPlus','Zoom in','plus')+cmd('scMinus','Zoom out','minus')+cmd('scReset','Reset view','target')+cmd('scWide','Toggle immersive view','expand')+'</div>'+
+ '<div class="scZoom glass">'+(pulse?'':'<button id="scOrbit" aria-pressed="false" title="Orbit camera" aria-label="Orbit camera">360°</button>')+cmd('scPlus','Zoom in','plus')+cmd('scMinus','Zoom out','minus')+cmd('scReset','Reset view','target')+cmd('scWide','Toggle immersive view','expand')+'</div>'+
  '<div id="scLoader" '+(pulse?'hidden':'')+'>Computing stellar paths…</div>'+
- '<div class="scBar glass">'+cmd('scPlay','Pause','pause')+'<input id="scProgress" type="range" min="0" max="1000" step="1" value="0" aria-label="'+(pulse?'Rotation phase':'Encounter time')+'"><select id="scSpeed" aria-label="Playback speed">'+[.25,.5,1,2,4].map(v=>'<option value="'+v+'" '+(v===1?'selected':'')+'>'+v+'×</option>').join('')+'</select></div></div>'+
+ '<div class="scBar glass">'+cmd('scPlay','Pause','pause')+(pulse?'':cmd('scAgain','Replay encounter','again'))+'<input id="scProgress" type="range" min="0" max="1000" step="1" value="0" aria-label="'+(pulse?'Rotation phase':'Encounter time')+'"><select id="scSpeed" aria-label="Playback speed">'+[.25,.5,1,2,4].map(v=>'<option value="'+v+'" '+(v===1?'selected':'')+'>'+v+'×</option>').join('')+'</select></div></div>'+
  '<div class="scSide"><div class="kicker">'+legend+'</div><h1>'+(pulse?'Pulsar':'Galaxy collision')+'</h1><p>'+overview+'</p>'+
  (pulse?'<div class="scGraph"><div>Simulated signal <b id="scLevel"></b></div><canvas id="scSignal" width="690" height="130"></canvas><small>One rotation · relative intensity</small></div>'+range('scTilt','Magnetic tilt',0,90,o.tilt):
- '<label class="scChoice">Encounter<select aria-label="Encounter" id="scMode"><option value="capture">Bound pair</option><option value="flyby">Fast flyby</option><option value="retro">Reversed spin</option></select></label><div id="scSeparation"></div>')+
- range('scAngle','Viewing angle',0,180,o.view)+
- (pulse?'<label class="scField"><input id="scLines" type="checkbox" checked>Magnetic field lines</label>':'<div class="scKeys"><i></i>Disk A<i></i>Disk B</div>')+
- '<p class="scNote">Drag to rotate · Scroll or pinch to zoom</p>'+
- (pulse?go('research/J0534+2200','Explore Fermi pulse data'):mini('antennae'))+
+ '<label class="scChoice">Encounter<select aria-label="Encounter" id="scMode"><option value="capture">Bound pair</option><option value="flyby">Fast flyby</option><option value="retro">Reversed spin</option></select></label><div id="scSeparation"></div><div class="pairMoments"><button id="scPass" disabled>First pass</button><button id="scTails" disabled>Tidal tails</button><button id="scLast" disabled>Second pass</button></div>')+
+ range('scAngle','Viewing angle',0,pulse?180:360,o.view)+
+ (pulse?'<label class="scField"><input id="scLines" type="checkbox" checked>Magnetic field lines</label>':'<div class="pairAngles"><button id="scFace">Face-on</button><button id="scEdge">Edge-on</button><button id="scCinema">'+icon('expand')+'Immersive</button></div><label class="scField"><input type="checkbox" id="scOrigin">Colour by original disk</label><div class="scKeys" id="scKey" hidden><i></i>Disk A<i></i>Disk B</div>')+
+ '<p class="scNote">Drag to rotate · Scroll or pinch to zoom'+(pulse?'':'. Pause and tap 360° to orbit a frozen moment.')+'</p>'+
+ (pulse?go('research/J0534+2200','Explore Fermi pulse data'):'<h3>Compare a Hubble image</h3>'+mini('antennae'))+
  '<details><summary>How it works</summary>'+ (pulse?
  '<h3>From a star to a pulsar</h3><p>When the core of a massive star collapses, protons and electrons can combine into neutrons. A supernova can leave a city-sized remnant with more mass than the Sun. As the core shrinks, conservation of angular momentum speeds up its rotation.</p><h3>Where does the energy come from?</h3><p>The rotating magnetic field accelerates charged particles. Radiation and outflow carry energy away, gradually slowing many pulsars. Some old neutron stars spin faster as they collect matter from a companion.</p><h3>Try looking along the spin axis</h3><p>Set the viewing angle to 0°. The signal stays constant. Set both angles to 90° to see a pulse from each magnetic pole. The dashed line marks the spin axis. Each sweep takes six seconds at 1× here. The Crab takes about 33 milliseconds and Vela about 89 milliseconds.</p><h3>Inside the model</h3><p>For tilt α, viewing angle ζ and phase φ in radians, the beam direction obeys cos θ = cos α cos ζ + sin α sin ζ cos φ. We draw a smooth two-pole signal exp[(|cos θ| − 1) / 0.055]. The field is an ideal dipole. Real gamma rays can come from much farther out, so this diagram cannot predict a Fermi profile.</p>':
- '<h3>What actually collides?</h3><p>Stars are small compared with the gaps between them. Most pass one another. Gas clouds can compress, cool and form stars. The changing gravitational field can pull stars out in long streams. In the flyby, the two cores separate again.</p><h3>Run a controlled comparison</h3><p>Choose Reversed spin to reverse the orbital motion of the gold stars while keeping the core trajectory fixed. Pause at 35% and compare the tidal arms with the bound pair. Drag up to see how projection changes their shape.</p><h3>What the simulation calculates</h3><p>Two softened masses, 1 and 0.72, attract 24,000 massless tracers. Each contributes acceleration GM r / (|r|² + ε²)³ᐟ² toward its center, with G = 1 and ε² = 0.048. A leapfrog integrator advances with step 0.026. A simple drag on the bound cores mimics energy loss. Color tracks disk of origin.</p><p>Time and distance use model units. The stars do not attract one another. Gas, feedback and live dark matter halos are omitted. The result illustrates tidal forces and cannot predict the fate of the Milky Way and Andromeda.</p>')+'</details>'+
+ '<h3>What actually collides?</h3><p>Stars are small compared with the gaps between them. Most pass one another. Gas clouds can compress, cool and form stars. The changing gravitational field can pull stars out in long streams. In the flyby, the two cores separate again.</p><h3>Run a controlled comparison</h3><p>Turn on Colour by original disk. Reversed spin changes the direction of the gold disk while keeping the core trajectory fixed. Select Tidal tails to pause at the first rebound and compare it with the bound pair. Drag up to see how projection changes their shape.</p><h3>What the simulation calculates</h3><p>Two softened masses, 1 and 0.72, attract 24,000 massless tracers. Each contributes acceleration GM r / (|r|² + ε²)³ᐟ² toward its center, with G = 1 and ε² = 0.048. A leapfrog integrator advances in steps of 0.013. The cores use ε² = 0.12 and a simple drag on bound orbits to mimic energy loss. The camera adjusts its distance as the cores separate. Face-on and edge-on refer to the orbital plane.</p><p>Time and distance use model units. The stars do not attract one another. Gas, feedback and live dark matter halos are omitted. The result illustrates tidal forces and cannot predict the fate of the Milky Way and Andromeda.</p>')+'</details>'+
  '<details><summary>'+(pulse?'Timing and space navigation':'Evidence and simulations')+'</summary>'+
  (pulse?'<p>Navigation can use the difference between predicted and measured X-ray pulse arrival times to estimate spacecraft position. NASA demonstrated this with SEXTANT on the ISS. A timing error of one microsecond corresponds to about 300 m of light travel along a sightline. Navigating in 3D requires more directions and a clock model.</p>'+out('https://www.nasa.gov/missions/tech-demonstration/nasa-navigation-tech-shows-timing-really-is-everything/','NASA · X-ray navigation')+out('https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-pulsars/','Hubble · Pulsar physics')+out('https://science.nasa.gov/svs/gamma-rays-in-pulsars/','NASA · Gamma-ray animation')+out('https://arxiv.org/abs/0812.3931','Watters et al. · Pulse geometry'):
  '<p>A single telescope image is a projection. Different orbits and viewing angles can produce similar tails. Velocity measurements add a second way to test a proposed encounter.</p>'+out('https://arxiv.org/abs/1101.5671','Barnes · Identikit 2')+out('https://arxiv.org/abs/1510.03653','Galaxy structure and tidal tails')+out('merger','Hubble · Galaxy collision animation')+out('https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/','NASA · Andromeda uncertainty'))+'</details>'+
@@ -131,6 +138,7 @@ function scene(root,pulse){
    canvas.setAttribute('aria-label',value)
   }
  }
+ const plot=pulse?pulseScene:encounter(stage,()=>{dirty=true})
  const narrow=innerWidth<760
  const phaseOut=readout(status,174,narrow?12:15,'white')
  const fpsOut=readout(fps,64,12,'#d9ecff',true)
@@ -155,6 +163,7 @@ function scene(root,pulse){
  const graph=pulse?$('scSignal').getContext('2d',{desynchronized:true}):null
  const pointers=new Map()
  function play(v){
+  if(!pulse&&!v)setOrbit(false)
   active=v;dirty=true
   $('scPlay').innerHTML=icon(v?'pause':'play');$('scPlay').title=v?'Pause':'Play';$('scPlay').setAttribute('aria-label',v?'Pause':'Play')
  }
@@ -163,13 +172,26 @@ function scene(root,pulse){
  function run(){
   worker?.terminate();data=null;dirty=true;o.phase=0;phaseOut('Preparing');measureOut('Computing paths…')
   $('scLoader').hidden=false
-  worker=new Worker(new URL('./tides.js',import.meta.url))
-  worker.onmessage=e=>{data=e.data;$('scLoader').hidden=true;dirty=true;worker.terminate()}
-  worker.onerror=()=>{$('scLoader').textContent='Paths unavailable. Reopen this view to retry.'}
+  $('scLoader').textContent='Computing stellar paths…'
+  for(const id of ['scPass','scTails','scLast'])$(id).disabled=true
+  $('scTails').textContent=$('scMode').value==='flyby'?'Outbound':'Tidal tails'
+  $('scLast').textContent=$('scMode').value==='flyby'?'End':'Second pass'
+  worker=new Worker(new URL('./tides.js',import.meta.url),{type:'module'})
+  const job=worker
+  worker.onmessage=e=>{
+   if(job!==worker)return
+   data=e.data;events=encounterEvents(data.centers)
+   $('scLoader').hidden=true;dirty=true;worker.terminate()
+   for(const id of ['scPass','scTails','scLast'])$(id).disabled=false
+  }
+  worker.onerror=()=>{if(job!==worker)return;$('scLoader').textContent='Paths unavailable. Reopen this view to retry.'}
   worker.postMessage($('scMode').value)
  }
  if(!pulse){$('scMode').onchange=()=>{run();play(!reduced)};run()}
- function setView(v){o.view=clamp(Math.round(v),0,180);angle.value=o.view;$('scAngleVal').textContent=o.view+'°';dirty=true}
+ function setView(v){
+  o.view=pulse?clamp(Math.round(v),0,180):v===360?360:(v%360+360)%360
+  angle.value=Math.round(o.view);$('scAngleVal').textContent=Math.round(o.view)+'°';dirty=true
+ }
  setView(o.view)
  angle.oninput=()=>setView(+angle.value)
  if(pulse){
@@ -179,8 +201,44 @@ function scene(root,pulse){
  }
  function zoom(f){o.zoom=clamp(o.zoom*f,.38,3.4);dirty=true}
  $('scPlus').onclick=()=>zoom(1.2);$('scMinus').onclick=()=>zoom(1/1.2)
- $('scReset').onclick=()=>{o.zoom=1;o.yaw=.08;setView(pulse?61:33);o.phase=pulse?.18:0}
- $('scWide').onclick=()=>{viewWide=!viewWide;root.classList.toggle('scWide',viewWide);$('scWide').innerHTML=icon(viewWide?'shrink':'expand');dirty=true}
+ function resetCamera(){o.zoom=1;o.yaw=pulse?.08:-.26;setView(pulse?61:26)}
+ $('scReset').onclick=()=>{resetCamera();if(pulse)o.phase=.18}
+ $('scWide').onclick=()=>{
+  viewWide=!viewWide;root.classList.toggle('scWide',viewWide)
+  $('scWide').innerHTML=icon(viewWide?'shrink':'expand')
+  if(!pulse){
+   root.closest('#science').classList.toggle('immersive',viewWide)
+   history.replaceState(null,'','#/galaxy-collision'+(viewWide?'/view':''))
+   cv.focus({preventScroll:true})
+  }
+  dirty=true
+ }
+ if(!pulse){
+  const jump=t=>{if(data){o.phase=t;play(false)}}
+  $('scPass').onclick=()=>jump(events.first)
+  $('scTails').onclick=()=>jump(events.apart??.59)
+  $('scLast').onclick=()=>jump(events.second??1)
+  $('scAgain').onclick=()=>{o.phase=0;resetCamera();setOrbit(!reduced);play(true)}
+  $('scOrigin').onchange=e=>{o.origin=e.target.checked;$('scKey').hidden=!o.origin;dirty=true}
+  $('scOrbit').onclick=()=>setOrbit(!orbit)
+  $('scFace').onclick=()=>{setOrbit(false);setView(0)}
+  $('scEdge').onclick=()=>{setOrbit(false);setView(90)}
+  $('scLeave').onclick=$('scCinema').onclick=()=>$('scWide').click()
+  cv.onkeydown=e=>{
+   const key=e.key
+   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','0','+','=','-'].includes(key))return
+   e.preventDefault()
+   if(key==='0')resetCamera()
+   else if(key.length===1)zoom(key==='-'?.82:1.22)
+   else{
+    setOrbit(false)
+    o.yaw+=.14*((key==='ArrowRight')-(key==='ArrowLeft'))
+    setView(o.view+8*((key==='ArrowUp')-(key==='ArrowDown')))
+   }
+  }
+  setOrbit(orbit)
+  if(direct)$('scWide').click()
+ }
  $('scRes').onclick=e=>{max=!max;e.currentTarget.textContent=max?'Max':'Auto';detail=1;dirty=true}
  $('scPlay').onclick=()=>{if(!active&&o.phase===1)o.phase=0;play(!active)}
  $('scSpeed').onchange=e=>o.speed=+e.target.value
@@ -205,15 +263,17 @@ function scene(root,pulse){
  function frame(now){
   raf=requestAnimationFrame(frame)
   let dt=Math.max(0,Math.min(.25,(now-prev)/1000));prev=now
-  let playing=active&&!pointers.size&&(pulse||data)
-  if(!playing){frames=0;start=now}
+  let playing=active&&!pointers.size&&!document.hidden&&(pulse||data)
+  const circling=orbit&&!pointers.size&&!document.hidden&&data
+  if(!playing&&!circling){frames=0;start=now}
+  if(circling)o.yaw+=dt*(viewWide?2*Math.PI/35:.083)
   if(playing){
    o.phase+=o.speed*dt/(pulse?6:38)
    if(o.phase>=1){if(pulse)o.phase%=1;else{o.phase=1;play(false)}}
   }
   let w=stage.clientWidth,h=stage.clientHeight
   if(!w||!h)return
-  if(!playing&&!dirty&&w===aw&&h===ah)return
+  if(!playing&&!circling&&!dirty&&w===aw&&h===ah)return
   dirty=false;aw=w;ah=h
   scale=Math.min(2.5,Math.max(max?1.45:1,devicePixelRatio),Math.sqrt(7200000/(w*h)))*(max||!playing?1:detail)
   if(cv.width!==Math.round(w*scale)||cv.height!==Math.round(h*scale)){cv.width=Math.round(w*scale);cv.height=Math.round(h*scale)}
@@ -231,12 +291,12 @@ function scene(root,pulse){
    g.strokeStyle='#79f6ff';g.lineWidth=3;g.stroke();g.lineTo(690,124);g.lineTo(0,124);g.fillStyle='#53c9ff20';g.fill()
    g.fillStyle='#fff';g.fillRect(x,0,2,130);g.beginPath();g.arc(x,118-y*107,7,0,Math.PI*2);g.fill()
   }else if(data){
-   let t=o.phase,fly=$('scMode').value==='flyby'
-   phaseOut((fly?t<.21?'Approach':t<.42?'Close pass':'Separation':t<.15?'Approach':t<.25?'First pass':t<.4?'Tidal tails':t<.64?'Return':'Coalescence')+' · '+Math.round(t*100)+'%')
+   let t=o.phase
+   phaseOut(phaseName(events,t)+' · '+Math.round(t*100)+'%')
    measureOut('Separation · '+sep.toFixed(2)+' model units')
   }
   frames++
-  if(!active)fpsOut('Paused')
+  if(!active&&!circling)fpsOut('Paused')
   else if(now-start>1150){
    let rate=1000*frames/(now-start);fpsOut(Math.round(rate)+' FPS')
    if(!max&&rate<42)detail=Math.max(.65,detail-.1)
@@ -245,7 +305,7 @@ function scene(root,pulse){
   }
  }
  frame(prev)
- return ()=>{cancelAnimationFrame(raf);worker?.terminate();data=null;root.classList.remove('scWide')}
+ return ()=>{cancelAnimationFrame(raf);worker?.terminate();worker=null;data=null;plot.dispose?.();root.classList.remove('scWide');root.closest('#science')?.classList.remove('immersive')}
 }
 const pictures=obs.filter(s=>s.file)
 let filter='All'

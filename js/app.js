@@ -300,7 +300,7 @@ function show(i,guide=false){
   if(i>0&&i<9)extras.push('<button class="soft" data-follow="'+i+'">Follow</button>')
   if(['voyager','juno','w3d','parker','perseverance','ingenuity','webb','ceres','pluto'].includes(key))extras.push('<button class="soft" data-replay="'+(key==='ingenuity'?'perseverance':key)+'">'+icon('route')+'Replay path</button>')
   if(craftIds.includes(i))extras.push('<button class="soft" data-act="fleet">All models</button><button class="soft" data-act="missions">Missions</button>')
-  if(i===13)extras.push('<button class="soft" data-object="14">Explore black hole</button>')
+  if(i===13)extras.push('<button class="soft" data-sc="milky-way/view">Milky Way 360°</button><button class="soft" data-object="14">Explore black hole</button>')
   if(extras.length)info.querySelector('.stats').insertAdjacentHTML('beforebegin','<div class="quick">'+extras.join('')+'</div>')
   if(i>=27)info.insertAdjacentHTML('beforeend','<div class="byline">Model · '+vehicles[i-27].credit+(['webb','perseverance','crewSuit','emu'].includes(key)?' · Simplified mesh':'')+'</div>')
  }

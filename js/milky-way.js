@@ -17,6 +17,7 @@ let cached
 export function milkyWay(root,key,solar){
  const controller=new AbortController()
  let catalog,view,star,world,query='',filter='all',results=[],limit=40,previousTop=0,mode='disk',original=true,fetching=false
+ let immersive=false
  let target=''
  try{target=decodeURIComponent(key||'')}catch{}
  const el=id=>root.querySelector('#mw'+id)
@@ -33,19 +34,27 @@ export function milkyWay(root,key,solar){
    root.innerHTML=`<div class="mwStage" id="mwStage">
     <div id="mwDisk"></div>
     <canvas id="mwCanvas" tabindex="0" aria-label="3D view. Drag or use arrow keys to rotate. Pinch, scroll or press plus and minus to zoom."></canvas>
-    <div id="mwTop"><div class="mwSwitch"><button id="mwGalaxy">Galaxy</button><button id="mwNear">Near Sun</button><button id="mwSolar">${icon('solar')}Solar System</button></div>${tool('About','Map information and data sources','info')}</div>
+    <div id="mwTop"><div class="mwSwitch"><button id="mwGalaxy">Galaxy</button><button id="mwNear">Near Sun</button><button id="mwSolar">${icon('solar')}Solar System</button></div><div class="mwCamera"><button id="mwCinema" aria-pressed="false" title="Immersive galaxy view">${icon('expand')}360°</button>${tool('About','Map information and data sources','info')}</div></div>
+    <div id="mwCineTop" hidden><button id="mwExit">${icon('shrink')}Atlas</button><button id="mwCollision" data-sc="galaxy-collision/view">${icon('orbit')}Collision</button></div>
     <div id="mwTip" hidden></div>
     <div class="mwHud"><div id="mwLegend"></div><div id="mwScale"></div></div>
-    <div id="mwTools">${tool('Play','Pause rotation','pause')}<select id="mwRate" aria-label="Simulated days per second" hidden>${[.01,.1,1,10,100,1000].map(t=>'<option value="'+t+'">'+t+' d/s</option>').join('')}</select>${tool('Minus','Zoom out','minus')}${tool('Plus','Zoom in','plus')}${tool('Reset','Reset view','target')}</div>
+    <div id="mwTools">${tool('Play','Pause rotation','pause')}<select id="mwRate" aria-label="Simulated days per second" hidden>${[.01,.1,1,10,100,1000].map(t=>'<option value="'+t+'">'+t+' d/s</option>').join('')}</select><button id="mwFace" hidden>Face-on</button><button id="mwEdge" hidden>Edge-on</button>${tool('Minus','Zoom out','minus')}${tool('Plus','Zoom in','plus')}${tool('Reset','Reset view','target')}</div>
    </div><section class="mwPanel" id="mwPanel" aria-label="Exoplanet catalogue"></section>
    <dialog id="mwInfo" aria-label="About the Milky Way map"></dialog>`
    view=galacticView(el('Stage'),pick)
+   el('Cinema').onclick=()=>cinema(true)
+   el('Exit').onclick=()=>cinema(false)
+   el('Face').onclick=()=>view.face(false)
+   el('Edge').onclick=()=>view.face(true)
    el('Galaxy').onclick=()=>overview('disk')
    el('Near').onclick=()=>overview('near')
    el('Solar').onclick=solar
    el('Plus').onclick=()=>view.zoomBy(1.32)
    el('Minus').onclick=()=>view.zoomBy(1/1.32)
-   el('Reset').onclick=()=>view.reset()
+   el('Reset').onclick=()=>{
+    if(immersive&&!view.playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches){view.toggle();playIcon()}
+    view.reset()
+   }
    el('Play').onclick=()=>{view.toggle();playIcon()}
    el('Rate').onchange=e=>view.speed(+e.target.value)
    el('About').onclick=about
@@ -55,7 +64,8 @@ export function milkyWay(root,key,solar){
    if(host)open(host,selected)
    else{
     overview(target==='near'?'near':'disk')
-    if(target&&target!=='near'){
+    if(target==='view')cinema(true)
+    else if(target&&target!=='near'){
      el('Query').value=target;search()
     }
    }
@@ -69,6 +79,20 @@ export function milkyWay(root,key,solar){
  function route(value=''){
   history.replaceState(null,'','#/milky-way'+(value?'/'+encodeURIComponent(value):''))
  }
+ function cinema(value){
+  immersive=value
+  root.closest('#science').classList.toggle('immersive',value)
+  el('CineTop').hidden=!value
+  el('Cinema').setAttribute('aria-pressed',value)
+  el('Face').hidden=el('Edge').hidden=!value
+  const label=value?'Replay camera move':'Reset view'
+  el('Reset').title=label
+  el('Reset').setAttribute('aria-label',label)
+  el('Reset').innerHTML=icon(value?'again':'target')
+  view.immersive(value)
+  route(value?'view':'')
+  el('Canvas').focus({preventScroll:true})
+ }
  function playIcon(){
   const b=el('Play'),label=(view.playing?'Pause ':'Play ')+(star?'orbits':'rotation')
   b.innerHTML=icon(view.playing?'pause':'play')
@@ -78,6 +102,7 @@ export function milkyWay(root,key,solar){
   el('Galaxy').setAttribute('aria-pressed',!star&&mode==='disk')
   el('Near').setAttribute('aria-pressed',!star&&mode==='near')
   el('Rate').hidden=!star
+  el('Cinema').hidden=!!star||mode==='near'
   el('Legend').innerHTML=star?'Model orbits':mode==='near'?'<i></i>Host stars':'<i></i>Host stars · illustrated disk'
   el('Stage').classList.toggle('isSystem',!!star)
   playIcon()
@@ -196,6 +221,8 @@ export function milkyWay(root,key,solar){
   <h3>What is mapped?</h3>
   <p>Our illustrated Milky Way places the Sun about 26,000 light-years from the centre. Cyan markers use the host star’s sky position and distance. The visible clusters reflect where we have searched and what our instruments can detect.</p>
   <p>${pretty(catalog.placed.length)} hosts have positions. ${pretty(catalog.missing)} planets lack a 3D location. Find them under “No distance”. A search filters the markers. Near Sun shows only hosts within the displayed radius.</p>
+  <h3>Star motion</h3>
+  <p>In Galaxy, select 360° to hide the labels and orbit the disk. The camera circles a model of the ${link('https://science.nasa.gov/resource/the-milky-way-galaxy/','Milky Way’s bar and arms')}. A separate disk of stars orbits faster near the centre. Star brightness, spiral structure and motion are illustrative. Time here is independent of planetary playback.</p>
   <h3>Reading the orbits</h3>
   <p>Each system uses a common orbital plane, model starting angles and compressed spacing. Periods set relative orbital speeds. Missing eccentricities default to circular tracks. A dashed orbit means the period is unknown. Stars are shown singly, including hosts in multiple-star systems.</p>
   <p>Distances use light-years (ly) and astronomical units (AU). One AU is about the Earth–Sun distance. R⊕ and M⊕ compare radius and mass with Earth. Values can include estimates or minimum masses. Equilibrium temperature in kelvin (K) does not give the surface temperature. Playback speed is in simulated days per second (d/s).</p>
@@ -231,5 +258,5 @@ export function milkyWay(root,key,solar){
   }
  }
  start()
- return ()=>{controller.abort();view?.dispose()}
+ return ()=>{controller.abort();view?.dispose();root.closest('#science')?.classList.remove('immersive')}
 }
