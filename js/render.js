@@ -305,7 +305,7 @@ export function renderer(state,choose){
  const wells=new Float32Array(9*4)
  const massScale=[1.98847e30,3.3011e23,4.8675e24,5.97237e24,6.4171e23,1.8982e27,5.6834e26,8.681e25,1.02413e26]
  massScale.forEach((m,i)=>wells[4*i+3]=5200*(m/massScale[0])**.15)
- let lastStill='',pathStamp=''
+ let lastStill='',pathStamp='',holeOnly=false
  function frame(time){
   if(!w||!h){resize();if(!w||!h)return}
   let dt=Math.min(.18,(time-last)/1000);last=time
@@ -331,6 +331,17 @@ export function renderer(state,choose){
   lastStill=key
   let sk=[Math.round(yaw*1100),Math.round(elev*900),state.flags.stars]
   if(sk.join()!==prevSky){prevSky=sk.join();sky(bg,w,h,yaw,elev,state.flags.stars)}
+  // Once the lens fills the view, skip all orbit, planet and label work.
+  if(state.index===14&&focus===1&&!state.experiment){
+   if(!holeOnly){
+    ctx.clearRect(0,0,w,h);beltLayer.hidden=hd.hidden=true
+    for(const tag of labels)tag.hidden=true
+    holeOnly=true
+   }
+   state.showCraft?.(time,1,spin,latitude,zoom,mob,mob?detailFrame():null)
+   return
+  }
+  holeOnly=false
   ctx.clearRect(0,0,w,h)
   if(state.experiment){
    if(!beltLayer.hidden)beltLayer.hidden=true

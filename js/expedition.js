@@ -79,7 +79,7 @@ export function expedition(root,key,visit){
  function choose(k){
   clear();stage=clamp(k,0,path.length-1);start=performance.now();let req=++serial
   if(!seen.includes(stage))seen.push(stage)
-  commit();running=null;orbit=0;lat=0;holder.replaceChildren();$('vTargets').replaceChildren();$('vMessage').hidden=true
+  commit();running?.dispose?.();running=null;orbit=0;lat=0;holder.replaceChildren();$('vTargets').replaceChildren();$('vMessage').hidden=true
   const [name,type,body,button]=path[stage]
   $('vText').innerHTML='<span class="kicker">'+String(stage+1).padStart(2,'0')+' / 10 &nbsp; · &nbsp; '+type+'</span><h1>'+name+'</h1><p>'+body+'</p><button class="vAction" id="vAct">'+button+icon('right')+'</button>'
   $('vDots').innerHTML=path.map(([n],j)=>'<button aria-label="'+n+'" title="'+n+'" data-stop="'+j+'" class="'+(stage===j?'current':seen.includes(j)?'visited':'')+'">'+(j===stage?n:'')+'</button>').join('')
@@ -272,5 +272,5 @@ export function expedition(root,key,visit){
   if(lens){glow(c,lens[0],lens[1],85,'white','#ef9851aa');c.fillStyle='#010104';c.beginPath();c.arc(lens[0],lens[1],23,0,TAU);c.fill()}
  }
  choose(Number.isInteger(+key)?+key:0);raf=requestAnimationFrame(frame)
- return ()=>{dead=true;watch.disconnect();cancelAnimationFrame(raf);clearTimeout(timer);if(ac)ac.close();document.removeEventListener('keydown',keys,true);document.removeEventListener('keyup',keys,true)}
+ return ()=>{dead=true;running?.dispose?.();watch.disconnect();cancelAnimationFrame(raf);clearTimeout(timer);if(ac)ac.close();document.removeEventListener('keydown',keys,true);document.removeEventListener('keyup',keys,true)}
 }

@@ -6,6 +6,12 @@ This branch keeps the existing black solar map, atlas and research material. Tap
 
 <img src="docs/phone.webp" alt="Vertical solar map with all planets and the time controls visible" width="230"> <img src="docs/desktop.webp" alt="Desktop solar map with six modes and science shortcuts" width="660">
 
+## Black hole update
+
+Open [Black Hole](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/black-hole). The gas starts moving automatically unless the device requests reduced motion. Tap the play control to start it manually. Use **360°** to sweep around and above the disk. Tap it again to hold that viewpoint while gas continues to flow. Drag to tilt or turn, pinch to zoom and tap the current speed to change it between 0.25× and 4×. **Reset view** restores the opening angle. The spherical lens is a Schwarzschild model. Visible rotation is the gas and camera motion.
+
+The renderer caches a compact light-path table and uses a separate WebGL2 pass for moving gas. A Canvas fallback updates emitting pixels and skips the hidden solar map. The renderer ranges from 320 px phone layouts to desktop and runs in Expedition as well. In a 960 × 540 fixed-view Canvas test with 10 warmup frames and 45 measured callbacks, the mean interval went from 33.33 ms to 18.14 ms. The initial renderer drew at 860 × 484 during the first interaction, then returned to the full resolution. These timings reflect one browser run. A physical phone and sustained high refresh remain unverified.
+
 ## What works
 
 | Area | Status | Coverage and limits |
@@ -45,7 +51,7 @@ python -m http.server 8000 --bind 127.0.0.1
 For the ZIP, start in the extracted folder containing index.html and run only the last line. Windows users can substitute `py -m http.server 8000 --bind 127.0.0.1`. Visit [localhost](http://127.0.0.1:8000/) or [Research](http://127.0.0.1:8000/#/research). Keep the server open. In another terminal at the same project root, use Node 24 and npm for the optional tests.
 
 ```sh
-node --test tests/physics.mjs tests/eclipse.mjs tests/missions.mjs tests/noaa.mjs tests/nova.mjs
+node --test tests/physics.mjs tests/eclipse.mjs tests/missions.mjs tests/noaa.mjs tests/nova.mjs tests/horizon.mjs
 npm install --no-save --package-lock=false playwright@1.62.1 eslint@9 globals@17
 npx playwright install chromium
 node tests/lint.cjs
@@ -69,13 +75,13 @@ The comparison used a local Python server, fresh Chromium 141 pages, Linux softw
 | 1366 × 768 mean interval | 18.52 ms | 18.70 ms |
 | 1366 × 768 p95 | 33.30 ms | 33.30 ms |
 
-A final change prevents repeated requests when a texture atlas fails. The shipping version measured 650,339 decoded bytes across the same 33 resources plus HTML. A follow-up run during verification recorded 18.52 ms on mobile and 22.04 ms on desktop, illustrating timing variability. Initial decoded bytes fell **91.6%** and requests fell **25%**. This measures the initial page only. Compressed network traffic and the complete ZIP size differ. The desktop means varied from 16.67 to 22.41 ms before and 18.33 to 20.55 ms after. There is no clear desktop frame-rate gain. The target of 144 Hz is unverified. A real high-refresh phone, battery readings, thermal testing and GPU memory profiling remain to be done.
+A final change prevents repeated requests when a texture atlas fails. The initial 2.0 release measured 650,339 decoded bytes across the same 33 resources plus HTML. A follow-up run during verification recorded 18.52 ms on mobile and 22.04 ms on desktop, illustrating timing variability. Initial decoded bytes fell **91.6%** and requests fell **25%**. This measures the initial page only. Compressed network traffic and the complete ZIP size differ. The desktop means varied from 16.67 to 22.41 ms before and 18.33 to 20.55 ms after. There is no clear desktop frame-rate gain. The target of 144 Hz is unverified. A real high-refresh phone, battery readings, thermal testing and GPU memory profiling remain to be done.
 
 To compare with the same baseline, create a second checkout with `git worktree add --detach ../orrery-baseline 26dfc8d`. Serve that directory on port 8001. From this branch run `ORRERY_URL=http://127.0.0.1:8001/ node tests/measure.cjs` then `node tests/measure.cjs` three times each. Use the same browser for both. PowerShell users can set `$env:ORRERY_URL` to each URL before running Node.
 
 ### Validation results
 
-- Five Node suites pass. ESLint checks 38 project and test files for undefined variables, duplicate definitions, unreachable code and related issues. There is no TypeScript build in this project.
+- Six Node suites pass. ESLint checks 42 project and test files for undefined variables, duplicate definitions, unreachable code and related issues. There is no TypeScript build in this project.
 - Browser checks cover 320 × 568, 360 × 800, 390 × 844, 430 × 932, 844 × 390, 768 × 1024, 1366 × 768 and 1920 × 1080. The default view showed nine labels without pairwise overlap or tested controls outside the viewport. Ten mode cycles left seven DOM canvases. This check cannot rule out GPU or heap leaks.
 - A fresh Mars link reproduced the timing with blank private fields. Checks include a simulated network failure, a storm toggle, JPL time and frame selection, planet JSON import/export, PNG download, deep links and the original science views. The separate render test checks shader linking, the night texture, hidden controls, NOVA and a forced no-WebGL2 fallback. Remote viewer availability and actual voice recognition were outside this run.
 - In a 365-day two-body circular test, changing the step from 6 to 3 hours reduced maximum relative energy drift from 8.55 × 10⁻¹¹ to 5.34 × 10⁻¹². The final relative position error fell from 5,796.79 to 1,449.21 km. This numerical test measures integration error.
@@ -114,7 +120,7 @@ Run `git diff --name-status 26dfc8d HEAD` from a Git checkout for exact paths. T
 
 **Site and configuration** · `.env.example`, `.gitignore`, `.vercelignore`, `README.md`, `UPGRADE.md`, `atlas.css`, `index.html`, `modes.css`, `vercel.json`
 
-**Code** · `js/app.js`, `js/core.js`, `js/craft.js`, `js/horizon.js`, `js/lab.js`, `js/render.js`, `js/replay.js`, `js/science.js`, `js/surface.js`
+**Code** · `js/app.js`, `js/core.js`, `js/craft.js`, `js/horizon.js`, `js/disk.js`, `js/disk-gl.js`, `js/disk-canvas.js`, `js/expedition.js`, `js/lab.js`, `js/render.js`, `js/replay.js`, `js/science.js`, `js/surface.js`
 
 **Experiments** · `js/features/bessel.js`, `js/features/creative.js`, `js/features/eclipse.js`, `js/features/flight.js`, `js/features/grid.js`, `js/features/math.js`, `js/features/missions.js`, `js/features/noaa.js`, `js/features/nova.js`, `js/features/overlays.js`, `js/features/physics.js`, `js/features/roche.js`, `js/features/sandbox.js`, `js/features/signals.js`, `js/features/studio.js`, `js/features/ui.js`, `js/features/vectors.js`, `js/features/weather.js`
 
@@ -130,4 +136,4 @@ Run `git diff --name-status 26dfc8d HEAD` from a Git checkout for exact paths. T
 
 **Screenshots** · `docs/desktop.webp`, `docs/phone.webp`
 
-**Tests** · `tests/browser.cjs`, `tests/eclipse.mjs`, `tests/lint.cjs`, `tests/measure.cjs`, `tests/missions.mjs`, `tests/noaa.mjs`, `tests/nova.mjs`, `tests/physics.mjs`, `tests/render.cjs`
+**Tests** · `tests/browser.cjs`, `tests/eclipse.mjs`, `tests/horizon.mjs`, `tests/lint.cjs`, `tests/measure.cjs`, `tests/missions.mjs`, `tests/noaa.mjs`, `tests/nova.mjs`, `tests/physics.mjs`, `tests/render.cjs`

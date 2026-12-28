@@ -6,7 +6,7 @@ const globals=require('globals')
   languageOptions:{globals:{...globals.node,...globals.browser}},
   rules:{'no-undef':'error','no-unreachable':'error','no-dupe-keys':'error','no-const-assign':'error','no-redeclare':'error'}
  }]})
- const result=await lint.lintFiles(['js/features/*.js','js/core.js','js/{render,surface,app,horizon,lab,science,replay,craft}.js','api/*.js','tests/*.*js'])
+ const result=await lint.lintFiles(['js/features/*.js','js/core.js','js/{render,surface,app,horizon,disk,disk-gl,disk-canvas,lab,science,replay,craft}.js','api/*.js','tests/*.*js'])
  const formatter=await lint.loadFormatter('stylish')
  console.log(formatter.format(result)||'PASS · '+result.length+' files')
  if(result.some(f=>f.errorCount))process.exitCode=1

@@ -4,7 +4,7 @@ import {texture,drawBody,spanAU} from './render.js'
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
 const link=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>'
-export const black={flow:1,lens:true,running:true,cinema:false,onFrame:(x,y,r,a)=>{
+export const black={orbit:false,reset:0,flow:1,lens:true,running:true,cinema:false,onFrame:(x,y,r,a)=>{
  if($('callouts').hidden)return
  let marks=[[.4,.24],[1.42,-3.68],[-4.65,Math.sin(a)*3+1.2]]
  Array.from($('callouts').children).forEach((el,i)=>{
@@ -56,6 +56,13 @@ export function bootLab(state,view,close,show,replay){
   $('running').innerHTML=icon(b.running?'pause':'play')
   $('running').setAttribute('aria-label',b.running?'Pause disk':'Animate disk')
   $('flow').textContent=b.flow+'×'
+  $('flow').setAttribute('aria-label','Change disk speed, currently '+b.flow+'×')
+  $('orbitHole').setAttribute('aria-pressed',b.orbit)
+  $('orbitHole').title=b.orbit?'Hold camera here':'Orbit the black hole'
+  $('orbitHole').setAttribute('aria-label',$('orbitHole').title)
+  b.labels=!$('callouts').hidden
+  $('annotate').setAttribute('aria-pressed',b.labels)
+  $('cinema').setAttribute('aria-pressed',b.cinema)
   $('lens').classList.toggle('active',b.lens)
   $('lens').setAttribute('aria-pressed',String(b.lens))
   $('annotate').classList.toggle('active',!$('callouts').hidden)
@@ -64,15 +71,16 @@ export function bootLab(state,view,close,show,replay){
   document.body.classList.toggle('cinema',b.cinema)
  }
  $('running').onclick=()=>{b.running=!b.running;sync()}
+ $('orbitHole').onclick=()=>{b.orbit=!b.orbit;if(b.orbit)b.running=true;sync()}
  $('flow').onclick=()=>{const speeds=[.25,.5,1,2,4];b.flow=speeds[(speeds.indexOf(b.flow)+1)%speeds.length];b.running=true;sync()}
  $('lens').onclick=()=>{b.lens=!b.lens;if(!b.lens)$('callouts').hidden=true;sync()}
  $('annotate').onclick=()=>{b.lens=true;$('callouts').hidden=!$('callouts').hidden;sync()}
  $('cinema').onclick=()=>{b.cinema=!b.cinema;sync()}
- $('restoreAngle').onclick=()=>{view.reset();b.lens=true;b.flow=1;b.approach=0;if($('approach')){$('approach').value=0;$('approach').oninput()}sync()}
+ $('restoreAngle').onclick=()=>{view.reset();b.reset++;b.orbit=false;b.lens=true;b.flow=1;b.approach=0;if($('approach')){$('approach').value=0;$('approach').oninput()}sync()}
  function clear(){
   document.body.classList.remove('hole','cinema','moonSystem')
   $('diskbar').hidden=$('callouts').hidden=true
-  b.approach=0;b.cinema=false;state.group=false;state.syncSpin=false
+  b.orbit=false;b.approach=0;b.cinema=false;state.group=false;state.syncSpin=false
   $('moonLabels').replaceChildren()
  }
  function horizon(){document.body.classList.add('hole');$('diskbar').hidden=false;sync();lesson(0)}
@@ -83,10 +91,10 @@ export function lesson(page){
  const pane=$('info')
  let tabs=['Overview','Anatomy','Time dilation']
  let html='<div class="head"><span class="kicker">Gravity and light</span><button class="icon" data-act="close" aria-label="Close">'+icon('close')+'</button></div><h1>Black Hole</h1><div class="tabs">'+tabs.map((name,i)=>'<button data-page="'+i+'" class="'+(page===i?'active':'')+'">'+name+'</button>').join('')+'</div>'
- if(page===0)html+='<p>A black hole forms when enough mass collapses into a small enough space. Inside its event horizon, even light cannot escape.</p><p>When a massive star runs out of fuel, pressure can fail to support its core against gravity. If the remaining core is massive enough, it collapses into a black hole.</p><p class="hint">Drag up or down to tilt the rotating disk. Switch off lensing to see what light bending changes.</p>'
+ if(page===0)html+='<p>A black hole forms when enough mass collapses into a small enough space. Inside its event horizon, even light cannot escape.</p><p>When a massive star runs out of fuel, pressure can fail to support its core against gravity. If the remaining core is massive enough, it collapses into a black hole.</p><p class="hint">Watch bright knots of gas sweep around the shadow. The inner gas moves faster. Drag to change the view or tap 360° to orbit the disk.</p>'
  if(page===1)html+='<p><b>Shadow</b> · The dark patch is larger than the horizon. Some light rays passing outside the horizon also fall in.</p><p><b>Accretion disk</b> · Gas orbits, heats up and glows. The approaching side appears brighter. Light from the far side bends around the hole, forming arcs above and below.</p><p><b>Photon ring</b> · Some rays loop near the black hole before reaching your eyes.</p><button class="soft" data-act="toggleMarks">Toggle labels</button>'
  if(page===2)html+='<p>Compare two clocks. One hovers outside a non-spinning black hole. The other is far away.</p><div class="clockbox"><div class="stat">Nearby clock <b>1 hour</b></div><div class="stat">Distant clock <b id="farTime"></b></div><label for="radius">Distance from center <output id="radii"></output></label><input id="radius" type="range" min="0" max="400" step="1" value="'+Math.round((Math.log10(hr-1)+3)*100)+'"><div class="endcaps"><span>Near horizon</span><span>Farther away</span></div></div><p>Time feels normal locally. Far away, signals from a falling clock arrive increasingly late, red and faint. A falling person can cross the horizon in finite personal time.</p><p>Inside, no clock can hover or send a signal back out. This calculation ends outside the horizon.</p>'+link('https://www.pas.rochester.edu/~kdouglass/Classes/Astr142/lectures/09_lecture.pdf','Clock equation')
- html+='<div class="footer"><button class="link" data-article="1">'+icon('image')+'Real image</button>'+link('https://science.nasa.gov/universe/black-holes/anatomy/','NASA science')+'</div><details><summary>About the model</summary><p>Light rays follow approximate Schwarzschild paths around a non-spinning mass. The hot gas rotates. Texture, color, brightness and playback speed are illustrative. The real image shows Sagittarius A* in radio light.</p><p>For a hovering clock at radius r, distant time equals local time divided by √(1 − Rₛ/r). Rₛ is the horizon radius.</p></details>'
+ html+='<div class="footer"><button class="link" data-article="1">'+icon('image')+'Real image</button>'+link('https://science.nasa.gov/universe/black-holes/anatomy/','NASA science')+'</div><details><summary>About the model</summary><p>Light rays follow approximate Schwarzschild paths around a non-spinning mass. The disk rotates faster at smaller radii. The 360° control moves the camera. Gas texture, color, brightness and playback speed are illustrative. The real image shows Sagittarius A* in radio light.</p><p>For a hovering clock at radius r, distant time equals local time divided by √(1 − Rₛ/r). Rₛ is the horizon radius.</p></details>'
  if(page===0)html+='<button class="scLink" data-sc="pulsar">Explore a pulsar'+icon('right')+'</button>'
  if(page===1)html+='<div class="clockbox"><label>Approach the black hole<input type="range" id="approach" min="0" max="100" value="'+(black.approach||0)*100+'"></label><svg viewBox="0 0 280 68" width="100%" role="img" aria-label="A body elongates toward a black hole"><circle cx="36" cy="34" r="25" fill="black" stroke="#ffbc67" stroke-width="3"/><ellipse id="stretch" cy="34" fill="#8be9fd"/></svg><p>Gravity pulls harder on the near side. This difference stretches a falling object along the line to the black hole. The zoom and stretching are illustrative.</p></div>'
  pane.innerHTML=html;pane.scrollTop=0

@@ -258,7 +258,7 @@ function moonSystem(i){
 }
 function backHome(){
  lab.clear();state.follow=-1;$('tracking').hidden=true
- close(false);token++;tour=-1;state.showCraft=null;$('craft').replaceChildren()
+ close(false);token++;tour=-1;state.showCraft?.dispose?.();state.showCraft=null;$('craft').replaceChildren()
  view.focus(-1);info.replaceChildren();info.hidden=$('focusnav').hidden=true;document.body.classList.remove('focus')
  $('systemTitle').querySelector('span').textContent='Solar System'
  $('overhead').hidden=false
@@ -278,7 +278,7 @@ function show(i,guide=false){
  lab.clear();state.follow=-1;$('tracking').hidden=true
  if(worldIds.includes(i))texture(i,true)
  if(!guide)tour=-1
- state.showCraft=null;$('craft').replaceChildren()
+ state.showCraft?.dispose?.();state.showCraft=null;$('craft').replaceChildren()
  view.focus(i)
  document.body.classList.add('focus')
  $('focusnav').hidden=info.hidden=false;$('overhead').hidden=true
