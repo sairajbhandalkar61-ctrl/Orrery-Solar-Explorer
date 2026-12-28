@@ -1,6 +1,10 @@
-# Orrery
+# Orrery 2.0 preview
+
+[Try the experiments, see screenshots and review measurements](UPGRADE.md) · [Stable branch](https://github.com/sairajbhandalkar61-ctrl/Orrery-Solar-Explorer/tree/main)
 
 An interactive solar system and deep-space atlas by Sairaj Bhandalkar. Rotate the solar system, replay missions, inspect worlds and spacecraft, and compare visual models with astronomical measurements.
+
+On a phone, tap **More** to find the six modes, quality controls and experiments. Try **Send a signal to Mars** and predict the round trip.
 
 ## Explore
 
@@ -24,7 +28,7 @@ On Windows, use `py -m http.server 8000` if needed. Visit [the solar system](htt
 
 ## Deploy
 
-This is a static website. The root contains `index.html` and the complete assets. On Vercel, use the Other framework preset with the repository root as the output directory. There is no build command and the site needs no API keys. The externally hosted reference viewers require a network connection and may depend on the host’s embed policy.
+The explorer runs as a static website. Optional Vercel functions are described in [the setup guide](UPGRADE.md). The root contains `index.html` and the complete assets. On Vercel, use the Other framework preset with the repository root as the output directory. There is no build command and the site needs no API keys. The externally hosted reference viewers require a network connection and may depend on the host’s embed policy.
 
 ## Research and limitations
 

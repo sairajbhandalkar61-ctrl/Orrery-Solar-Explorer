@@ -182,7 +182,14 @@ function sheet(name,ids,cols,width){
   small[i]=ctx.getImageData(0,0,width,h)
   if(!hdMaps.has(i))install(i,small[i])
  }))
- image.onerror=()=>{pending.delete(name);ids.forEach(i=>texture(i,true))}
+ // A failed atlas is attempted only once. Keep small fallback images outside the HD cache.
+ image.onerror=()=>ids.forEach(i=>{
+  load('textures/'+world[i].toLowerCase()+'.jpg',im=>{
+   ctx.drawImage(im,0,0,width,h)
+   small[i]=ctx.getImageData(0,0,width,h)
+   if(!hdMaps.has(i))install(i,small[i])
+  })
+ })
 }
 export function preview(i){
  requested.add(i)
