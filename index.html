@@ -15,6 +15,7 @@
 <link rel="preload" as="font" href="assets/Roboto.woff" type="font/woff" crossorigin>
 <link rel="stylesheet" href="atlas.css">
 <link rel="stylesheet" href="modes.css">
+<link rel="stylesheet" href="observe.css">
 </head>
 <body>
 <main id="space" aria-label="Interactive solar system">
@@ -44,6 +45,17 @@
   <button class="icon" id="screen" aria-label="Fullscreen" title="Fullscreen"><i data-i="expand"></i></button>
  </nav>
 </header>
+<aside id="observe" aria-label="Solar observatory">
+ <section id="readout">
+  <div class="observeHead">
+   <button id="toggleObserve" aria-controls="readings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h6l3-8 4 16 3-8h6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Observe<span> / Telemetry</span><i data-i="down"></i></button>
+   <button id="observeInfo" aria-label="About the map and distances" title="Map controls, data times and distances"><i data-i="info"></i></button>
+  </div>
+  <div id="readings" hidden></div>
+ </section>
+ <div class="instrumentRow" id="instruments"></div>
+ <button id="clipperPin" hidden data-mode="missions" data-encounter title="Open the JPL Earth encounter replay"><strong>Europa Clipper</strong><span>Route sketch · Flyby</span></button>
+</aside>
 <div id="maptools" class="stack">
  <div id="angles" class="glass stack buttons"><button class="icon" id="rotateMap" title="Auto-orbit 360°" aria-label="Auto-orbit 360°" aria-pressed="false"><i data-i="spin"></i></button><button class="icon" id="camera" title="Camera controls, share and save" aria-label="Camera controls">360°</button></div>
  <div class="glass stack buttons">
@@ -82,7 +94,7 @@
  <button id="more" aria-label="More modes and tools"><i data-i="layers"></i>More</button>
 </section>
 <nav id="modes" aria-label="Experiment modes"></nav>
-<button id="rail" aria-expanded="true"></button>
+<button id="rail" aria-expanded="false"></button>
 <div id="invite"><button data-mode="mail"><i data-i="route"></i>Send a signal to Mars</button><button id="dismiss" aria-label="Dismiss suggestion">×</button></div>
 <button hidden id="unhide">Show UI</button>
 <div id="stage" hidden></div>

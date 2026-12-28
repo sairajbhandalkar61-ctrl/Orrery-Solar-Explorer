@@ -6,6 +6,12 @@ An interactive solar system and deep-space atlas by Sairaj Bhandalkar. Rotate th
 
 On a phone, tap **More** to find the six modes, quality controls and experiments. Try **Send a signal to Mars** and predict the round trip.
 
+## Observe
+
+On the desktop map, use **Gravity well**, **Wireframe** and **Clipper** to switch layers. On a phone, tap **Observe** to find those controls and enable **AU labels**. Distances follow the simulation date. The NOAA panel uses a separate observation clock. Open the information button or **Observe** to check the measurement times and feed status.
+
+The solar well exaggerates depth. The polar light, moon phases and cyan Earth–Jupiter route are illustrations. Select **Europa Clipper** or use **Replay Clipper’s Earth flyby** in Observe to inspect the bundled JPL Horizons samples for 2–4 December 2026. The mission sketch on the main map stays separate from that time series.
+
 ## Explore
 
 | View | What to try |

@@ -10,7 +10,7 @@ import {renderer,preview,solarDistance,texture} from './render.js'
 import {bodies,articles} from './data.js'
 import {urls,photos} from './links.js'
 const $=s=>document.getElementById(s)
-const state={light:.64,group:false,follow:-1,syncSpin:false,perspective:false,date:Date.parse('2027-05-17T12:00:00Z'),playing:true,rate:3600,index:-1,zoom:1,flags:{orbits:true,labels:true,stars:true,asteroids:true,moon:true,clouds:true,lights:true},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true}
+const state={light:.64,group:false,follow:-1,syncSpin:false,perspective:false,date:Date.parse('2027-05-17T12:00:00Z'),playing:true,rate:3600,index:-1,zoom:1,flags:{orbits:true,labels:true,stars:true,asteroids:true,moon:true,aurora:true,clouds:true,lights:true},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true}
 let revision=0,anchorData=null,orbitAuto=false,metric=false
 window.fastDisplay=true
 state.auto=!state.reduced
@@ -36,14 +36,14 @@ function head(title){return '<div class="head"><h2>'+title+'</h2>'+closeBtn()+'<
 function close(restore=true){
  if(!menu)return
  panel.hidden=back.hidden=true;menu='';panel.innerHTML=''
- document.querySelectorAll('button[aria-expanded=true]').forEach(b=>b.setAttribute('aria-expanded','false'))
+ document.querySelectorAll('button[aria-expanded=true]:not(#rail,#toggleObserve)').forEach(b=>b.setAttribute('aria-expanded','false'))
  if(restore&&lastButton?.isConnected)lastButton.focus({preventScroll:true})
 }
 function open(kind,html,clazz='',btn=kind){
  if(!menu)lastButton=document.activeElement
  menu=kind;panel.className='glass '+clazz;panel.innerHTML=html;panel.hidden=back.hidden=false
  panel.setAttribute('aria-label',panel.querySelector('h2')?.textContent||'Orrery menu')
- panel.scrollTop=0;$(btn)?.setAttribute('aria-expanded','true')
+ panel.scrollTop=0;if(btn!=='toggleObserve')$(btn)?.setAttribute('aria-expanded','true')
  ;(panel.querySelector('input[type=search]')||panel.querySelector('button'))?.focus({preventScroll:true})
 }
 back.onclick=()=>close()
@@ -165,8 +165,8 @@ function viewOptions(){
  if($('rateSpin'))$('rateSpin').onclick=e=>{state.syncSpin=!state.syncSpin;e.currentTarget.setAttribute('aria-checked',state.syncSpin);if(state.syncSpin){state.auto=false;$('spin').classList.remove('active')}}
 }
 function layers(){
- let html=head('Map layers')+resolution()+'<label class="orbitMethod">JPL residual correction<select id="orbitMethod"><option value="0">Off</option><option value="1">Full</option><option value="2">Planet-specific</option></select></label><p class="hint">Experimental · January 2000 to 1 December 2049. Planet-specific mode leaves Mercury unchanged and applies 97.54% of the correction to Venus. Other dates use the base model.</p>'
- for(let [key,name] of Object.entries({labels:'Object labels',orbits:'Orbit paths',asteroids:'Asteroid belt',stars:'Star field',moon:'Earth’s Moon'}))html+='<button class="toggle" role="switch" data-flag="'+key+'" aria-checked="'+state.flags[key]+'">'+name+'<span></span></button>'
+ let html=head('Map layers')+'<button class="item short" data-util="observe">Observe · gravity, distances and Clipper</button>'+resolution()+'<label class="orbitMethod">JPL residual correction<select id="orbitMethod"><option value="0">Off</option><option value="1">Full</option><option value="2">Planet-specific</option></select></label><p class="hint">Experimental · January 2000 to 1 December 2049. Planet-specific mode leaves Mercury unchanged and applies 97.54% of the correction to Venus. Other dates use the base model.</p>'
+ for(let [key,name] of Object.entries({labels:'Object labels',orbits:'Orbit paths',asteroids:'Asteroid belt',stars:'Star field',moon:'Moon and Galilean moons',aurora:'Earth polar glow · illustration'}))html+='<button class="toggle" role="switch" data-flag="'+key+'" aria-checked="'+state.flags[key]+'">'+name+'<span></span></button>'
  html+='<button class="toggle" role="switch" aria-checked="'+state.perspective+'" id="depth">Perspective camera<span></span></button><button class="item short" data-act="missions">Mission replays</button><div class="footer"><button class="link" data-act="restore">Restore defaults</button><button data-act="scale" class="soft">Map scale</button></div>'
  open('layers',html)
  $('orbitMethod').value=state.refined||0

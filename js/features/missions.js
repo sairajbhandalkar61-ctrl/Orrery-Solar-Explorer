@@ -2,7 +2,7 @@ import {encounter} from './vectors.js'
 import {catalog} from '../data/missions/catalog.js'
 import {$,select,how,label,dot,ellipse} from './ui.js'
 import {TAU,clamp} from './math.js'
-export function enter({body,params,signal,clock:k,drawBody,kind,go}){
+export function enter({body,params,signal,clock:k,drawBody,kind,go,opts}){
  kind('Replay · milestone sketch')
  let dataset,seq=0,i,row,events,progress=0,lock=false,descent=false
  body.innerHTML=select('mission','Mission',catalog.map(a=>a[0]))+'<button id="dataView">Open JPL encounter</button><button hidden id="rotateFrame">Earth–Moon rotating view</button><div id="milestone"  class="readout"></div><div class="group"><button id="fly" class="primary">Play</button><button id="startOver">Replay</button><button id="lock">Follow</button></div><label>Story progress<input id="seek" type="range" min="0" max="1000" value="0"></label>'+select('pace','Speed',['0.5×','1×','4×'])+
@@ -47,6 +47,7 @@ export function enter({body,params,signal,clock:k,drawBody,kind,go}){
  $('rotateFrame').onclick=()=>{rotating=!rotating;$('rotateFrame').textContent=rotating?'Earth-centred view':'Earth–Moon rotating view'}
  $('mission').value=params.scenario%catalog.length;$('mission').onchange=set;set()
  $('fly').onclick=()=>{if(progress>=1)progress=0;k.playing=!k.playing;sync()}
+ if(opts?.encounter&&i===0)$('dataView').click()
  $('startOver').onclick=()=>{progress=0;k.playing=true;sync()}
  $('seek').oninput=e=>{progress=e.target.value/1000;k.playing=false;sync()}
  $('lock').onclick=()=>{lock=!lock;$('lock').textContent=lock?'Unlock':'Follow'}

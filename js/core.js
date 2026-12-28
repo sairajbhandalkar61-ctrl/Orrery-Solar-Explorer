@@ -1,3 +1,4 @@
+import {setupObserve} from './features/observe.js'
 import {$,load,save,badge,download} from './features/ui.js'
 import {drawBody,texture} from './render.js'
 import {icon} from './icons.js'
@@ -48,6 +49,8 @@ export function setup(api){
  document.addEventListener('change',e=>{if(e.target.id==='qualityPreset'){setQuality(+e.target.value);api.syncSpeed()}})
  $('modes').innerHTML=dock
  $('currentMode').onclick=e=>{e.stopPropagation();menu()}
+ const observe=setupObserve(api,{audible:()=>!!audio,disablePlanetWells:()=>{if(fx&1){fx&=~1;overlays()}}})
+ document.body.classList.add('railOff')
  $('rail').innerHTML=icon('layers')+' Shortcuts'
  $('rail').onclick=()=>{const v=document.body.classList.toggle('railOff');$('rail').setAttribute('aria-expanded',!v)}
  $('dismiss').onclick=()=>{save('dismiss',true);$('invite').hidden=true}
@@ -56,7 +59,7 @@ export function setup(api){
  function menu(){
   open('more',head('Explore Orrery')+'<div class="modeGrid">'+dock+'</div><div class="quick">'+['mail','pulse','nova','passport','art','birthday','history','studio','flight'].map(k=>'<button class="soft" data-mode="'+k+'">'+modes[k]+'</button>').join('')+'</div>'+
    '<h3>View and time</h3><div class="quick">'+['layers','camera','speed','now','tour','scale','screen'].map((k,i)=>'<button class="soft" data-act="'+k+'">'+['Layers','Camera','Speed','Now','Tour','Scale','Fullscreen'][i]+'</button>').join('')+'</div>'+qualityMenu()+
-   button('grid',(fx&1?'✓ ':'')+'Gravity well grid')+button('vector',(fx&2?'✓ ':'')+'Earth velocity & axes')+
+   button('observe','Observe · map controls and telemetry')+button('grid',(fx&1?'✓ ':'')+'Planetary gravity grid')+button('vector',(fx&2?'✓ ':'')+'Earth velocity & axes')+
    '<p class="hint">The grid shows softened potential with exaggerated wells. The arrow shows Earth’s direction of travel, enlarged for visibility.</p>'+
    button('audio',audio?'Mute orbital tones':'Enable orbital sonification')+
    (audio?'<label class="orbitMethod">Volume<input id="toneVolume" type="range" min="0" max="100" value="'+audio.volume+'"></label>':'')+
@@ -66,6 +69,7 @@ export function setup(api){
  }
  more.onclick=menu;$('tools2').onclick=menu
  function tools(id){
+  if(id==='observe')return observe.panel()
   if(id==='share')return share()
   if(id==='grid'||id==='vector'){
    fx^=id==='grid'?1:2;overlays();close();return
@@ -83,6 +87,7 @@ export function setup(api){
   close()
  }
  function overlays(){
+  if(fx&1)observe.planetWells()
   if(!fx){s.overlay=null;view.refresh();return}
   import('./features/overlays.js').then(m=>{paintOverlay=m.overlays;s.overlay=fx?(...args)=>paintOverlay(fx,...args):null;view.refresh()})
  }
@@ -177,7 +182,7 @@ export function setup(api){
  $('modeShot').onclick=()=>capture()
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return
-  if(b.dataset.mode)launch(b.dataset.mode)
+  if(b.dataset.mode)launch(b.dataset.mode,{encounter:b.hasAttribute('data-encounter')})
   if(b.dataset.util)tools(b.dataset.util)
  })
  window.addEventListener('popstate',()=>{if(saved)leave(true);else if(!$('panel').hidden)close()})
@@ -205,7 +210,7 @@ export function setup(api){
   }
   if((s.index>=0||!$('replay').hidden||!$('observatory').hidden)&&audio){audio.stop();audio=null}
   audio?.update()
-  if(!active)return false
+  if(!active){observe.update();return false}
   const d=Math.min(.12,dt*.001)
   elapsed+=d
   if(instance)instance.update?.(d,elapsed)

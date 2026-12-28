@@ -1,0 +1,118 @@
+/* Solar observatory. Only the overlay's controls intercept map gestures. */
+#observe,#observePanel{
+ --edgeLine:1px solid #a3d4da40;
+ --readout:linear-gradient(115deg,#10191eed,#080e11ed);
+ --mono:Mono,ui-monospace,monospace;
+ font:400 .8125rem/1.55 var(--mono);color:#e6f2f6;
+}
+#observe{position:fixed;inset:0;pointer-events:none}
+#observe button{pointer-events:auto}
+body:is(.focus,.testing,.labOpen,.clean) #observe,
+body:has(:is(#replay,#observatory,#science):not([hidden])) #observe{display:none}
+#readout,#instruments,#clipperPin{position:absolute;background:var(--readout);border:var(--edgeLine);border-radius:9px;box-shadow:0 4px 18px #0004}
+#readout,#instruments{top:76px}
+#readout{left:var(--edge);width:238px}
+.observeHead{display:flex;align-items:center;justify-content:space-between}
+.observeHead button,.weatherLink,.instrumentRow button,#clipperPin{
+ font:400 .8125rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.012em
+}
+#toggleObserve{color:var(--ice);height:42px;padding:0 0 0 11px;gap:5px;flex-grow:1;justify-content:start}
+#toggleObserve svg{width:17px;height:17px}
+#toggleObserve svg:last-child{width:14px;height:14px}
+#toggleObserve[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#observeInfo{width:33px;height:38px;color:#acbfc7}
+#observeInfo svg{width:16px;height:16px}
+#readings{margin:0 13px;border-top:1px solid #93bcc834}
+:is(#readings,#observePanel) dl{margin:7px 0 10px}
+:is(#readings,#observePanel) dl div{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+:is(#readings,#observePanel) dt{color:#b6c8cc}
+:is(#readings,#observePanel) dd{margin:0;color:#f3f9fa}
+#readings dt{text-transform:uppercase;font-size:.75rem}
+#readings dd{font-size:.75rem}
+.weatherLink{width:100%;justify-content:start;gap:6px;height:32px;color:var(--ice);border-top:1px solid #93bcc834;padding-top:6px}
+.weatherLink svg{width:15px;height:15px;margin-left:auto}
+#observePanel{font-size:.875rem}
+#observePanel dl div{padding:2px 0}
+#observePanel .hint{white-space:pre-line}
+#observePanel .weatherLink{height:42px}
+#observePanel .instrumentRow{flex-wrap:wrap;margin:5px 0 18px}
+#observePanel .instrumentRow button{min-height:44px;flex:auto}
+#instruments{right:var(--edge);padding:5px}
+.instrumentRow{display:flex;align-items:center;gap:5px}
+.instrumentRow button{min-height:32px;padding:0 10px;border-radius:5px;border:1px solid #a4c9db2b;color:#d7e3eb}
+.instrumentRow button[aria-pressed=true]{color:#94f4ff;background:#5edfee14;border-color:#76eaf36b}
+.instrumentRow button[aria-pressed=true]::before{content:"";width:5px;height:5px;background:currentColor;border-radius:1px;box-shadow:0 0 7px #93f9ff94}
+.instrumentRow button:hover,#observe button:hover{color:#bcf9ff;border-color:#81f8ff9e;background-color:#43879828}
+.instrumentRow svg{width:18px;height:18px}
+#clipperPin{top:0;left:0;flex-direction:column;gap:2px;align-items:start;justify-content:center;min-height:46px;width:167px;text-align:left;color:#86efff;border-radius:5px;padding:6px 10px;border-color:#6be2f96b;background:#081316f5}
+#clipperPin strong{font-weight:400;letter-spacing:.055em}
+#clipperPin span{font-size:.75rem;text-transform:none;color:#c2dce3}
+#labels .tag{
+ background:#080f13de;border:1px solid #96c5d437;border-radius:5px;gap:6px;
+ color:#ecf7fc;font:400 .8125rem/1 Mono,monospace;
+ min-height:25px;height:25px;padding:0 7px;margin-top:-12.5px;
+ text-transform:uppercase;letter-spacing:.01em;text-shadow:none
+}
+#labels .tag:before{height:4px;width:4px;box-shadow:0 0 4px var(--tint)}
+#labels .tag:hover,#labels .tag.highlight{border-color:#85eaf3;background:#0e242ce8}
+.rangeAU{color:#bed8de;font-size:.75rem;border-left:1px solid #8098a163;padding-left:6px}
+.rangeAU:empty{display:none}
+#rail{top:auto;bottom:calc(var(--dock2) + 57px);border-radius:9px}
+body:not(.focus) #tour{bottom:var(--dock2);margin-bottom:0;padding:0 11px}
+body:not(.focus) #invite{bottom:calc(var(--dock2) + 114px);border-radius:9px;background:#0d0f10f0}
+body:not(.focus) #invite button{min-height:39px;font-size:.84rem}
+body:not(.focus) #bookmarks{top:auto;bottom:calc(var(--dock2) + 112px);left:var(--edge);background:#090e11fa;padding:10px 12px;max-height:calc(100dvh - 200px);overflow:auto;border:1px solid #75929955;border-radius:9px;z-index:3}
+body:not(.focus,.railOff) #invite{visibility:hidden}
+body:not(.focus) #scale{bottom:var(--dock2);margin:0}
+body:not(.focus) #meter{bottom:calc(var(--dock2) + 58px)}
+body:not(.focus) #maptools .buttons,body:not(.focus) #timeline,#modes{background:linear-gradient(120deg,#0e181df5,#070c10f5);border-color:#a3d4da40;border-radius:9px}
+body:not(.focus) #timeline{bottom:calc(var(--dock2) + 55px);height:50px}
+#modes button{border-radius:5px}
+body:not(.testing) #modes button:first-child{box-shadow:inset 0 -2px #7cf6ff}
+@media(min-width:1051px) and (min-height:666px){
+ body:not(.focus) #maptools{right:20px}
+ body:not(.focus) #timeline{padding:0 12px}
+ body:not(.focus) #tracking{bottom:calc(var(--dock2) + 117px)}
+}
+@media(max-width:1050px),(max-height:665px){
+ #readout{width:auto}
+ #observeInfo,#instruments,#toggleObserve span{display:none}
+ #toggleObserve{padding:0 10px;min-height:42px;gap:7px}
+ #clipperPin{width:36px;height:36px;min-height:36px;padding:0;border:1px dashed #86edff88;background:transparent;border-radius:50%}
+ #clipperPin>*{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #invite{max-width:230px}
+ body:not(.focus) #scale{font-size:0;gap:0}
+ body:not(.focus) #tour{font-size:0;gap:0;width:44px}
+ body:not(.focus) #tour span{display:none}
+}
+@media(max-width:700px),(max-height:590px){
+ #readout{top:calc(54px + var(--top-inset));left:var(--left)}
+ #toggleObserve{font-size:.75rem;padding:0 9px;gap:6px}
+ #toggleObserve svg:last-child{display:none}
+ body:not(.focus) #invite{top:calc(54px + var(--top-inset));bottom:auto;left:auto;right:var(--right);transform:none;border-color:#b6cfd23d}
+ body:not(.focus) #invite button{min-height:42px}
+ body:not(.focus) #invite button:first-child{padding:0 0 0 10px;font-size:.8125rem;gap:5px}
+ #invite #dismiss{width:36px}
+ body:not(.focus) #timeline{height:58px;bottom:var(--dock)}
+ #labels .tag{font-size:.8125rem;padding:0 5px;gap:4px;letter-spacing:0;height:24px;min-height:24px;margin-top:-12px}
+}
+@media(max-width:365px){
+ #invite svg,#toggleObserve svg{display:none}
+ body:not(.focus) #invite button:first-child{font-size:.75rem}
+}
+@media(max-height:590px) and (orientation:landscape){
+ #readout{top:calc(5px + var(--top-inset));left:50%;transform:translateX(-55%)}
+}
+@media(max-height:590px) and (orientation:landscape) and (max-width:620px){
+ #readout{left:var(--left);transform:none;top:calc(54px + var(--top-inset))}
+}
+#readout,#readings,#toggleObserve,#instruments,#labels,#clipperPin,#observePanel dl{--type:Mono,ui-monospace,monospace}
+#readout{width:248px}
+#instruments button{padding-inline:8px;font-size:.75rem}
+#labels.stackAU .tag:has(.rangeAU:not(:empty)){flex-direction:column;padding:3px 6px;height:38px;min-height:38px;margin-top:-19px;gap:2px}
+#labels.stackAU .tag:has(.rangeAU:not(:empty)):before{display:none}
+#labels.stackAU .rangeAU{padding:0;border:0;color:#9cdeea}
+@media(max-width:1050px),(max-height:665px){#readout{width:auto}}
+@media(min-width:701px) and (max-width:970px) and (min-height:591px){
+ body:not(.focus) #timeline{bottom:calc(var(--dock2) + 68px)}
+}
