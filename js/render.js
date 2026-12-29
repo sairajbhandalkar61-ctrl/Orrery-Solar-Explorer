@@ -1,5 +1,5 @@
 import {solarWell,routeSketch,meridians,moonArc,polarLight,jovianMoons} from './features/solar-art.js'
-import {gpuGlobe} from './surface.js?v=13'
+import {gpuGlobe} from './surface.js?v=14'
 import {worldIds,days,satellites,groups} from './catalog.js'
 import {bodies} from './data.js'
 let phaseLight=.79

@@ -2,7 +2,7 @@ import {project} from './project.js'
 import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
-import {signal,pulseScene} from './skyLab.js?v=13'
+import {signal,pulseScene} from './skyLab.js?v=14'
 import {encounter,encounterEvents,phaseName} from './encounter.js'
 const pages=['milky-way','universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
 const titles=['Milky Way','Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
@@ -59,7 +59,7 @@ export function scienceRoom(close,show,home){
   const module=id==='research'&&key?'bench':id
   if(['universe','originals','expedition','bench'].includes(module)){
    const path=module==='originals'?'universe':module
-   import('./'+path+'.js'+(path==='expedition'?'?v=13':'')).then(m=>{
+   import('./'+path+'.js'+(path==='expedition'?'?v=14':'')).then(m=>{
     if(body.isConnected)dispose=m[module](body,key,visit)
    }).catch(()=>{if(body.isConnected)body.textContent='Could not load this view. Go back and retry.'})
   }

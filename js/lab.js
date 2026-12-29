@@ -1,6 +1,6 @@
 import {bodies} from './data.js'
 import {flights,worldIds,sizes} from './catalog.js'
-import {texture,drawBody,spanAU} from './render.js?v=13'
+import {texture,drawBody,spanAU} from './render.js?v=14'
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
 const link=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>'

@@ -1,13 +1,13 @@
-import {frontPage} from './studio.js?v=13'
-import {setup,modeItems,qualityMenu} from './core.js?v=13'
+import {frontPage} from './studio.js?v=14'
+import {setup,modeItems,qualityMenu} from './core.js?v=14'
 import {monitor} from './project.js'
 import {calibration} from './orbits.js'
-import {scienceRoom,labItems} from './science.js?v=13'
+import {scienceRoom,labItems} from './science.js?v=14'
 import {icon} from './icons.js'
 import {craftIds,groups,worldIds,satellites,vehicles,flights,destinations as routes} from './catalog.js'
 let replayAttempt=0
-import {black,bootLab,lesson,compareWorlds} from './lab.js?v=13'
-import {renderer,preview,solarDistance,texture} from './render.js?v=13'
+import {black,bootLab,lesson,compareWorlds} from './lab.js?v=14'
+import {renderer,preview,solarDistance,texture} from './render.js?v=14'
 import {bodies,articles} from './data.js'
 import {urls,photos} from './links.js'
 const $=s=>document.getElementById(s)
@@ -101,7 +101,7 @@ async function replay(k='voyager'){
  const current=++replayAttempt
  replayKey=k
  let startReplay
- try{({startReplay}=await import('./replay.js?v=13'))}catch{if(current===replayAttempt){replayKey='';notify('Trajectory data could not load. Please retry.')}return}
+ try{({startReplay}=await import('./replay.js?v=14'))}catch{if(current===replayAttempt){replayKey='';notify('Trajectory data could not load. Please retry.')}return}
  if(current!==replayAttempt)return
  startReplay(k,show,()=>{replayKey='';history.replaceState(null,'',anchor)})
 }
@@ -394,7 +394,7 @@ function updateMeter(t){
  meter.setAttribute('aria-label',fps+' frames per second')
 }
 function loop(time){
- if($('showcase').open){prev=time;requestAnimationFrame(loop);return}
+ if($('showcase').open){frames=0;baseline=prev=time;requestAnimationFrame(loop);return}
  updateMeter(time)
  monitor(time,(!$('science').hidden?$('science').className:replayKey?'replay':state.index<0?'map':bodies[state.index][0]))
  const dt=Math.max(0,time-prev);prev=time
@@ -430,7 +430,8 @@ window.addEventListener('hashchange',()=>{
  const i=bodyFromHash(),path=location.hash.slice(2)
  if(path==='start'||!path){
   if(!$('science').hidden)$('scBack').click()
-  home();front.open();return
+  const resume=history.state?.atlasScroll||0
+  home();front.open(resume);return
  }
  front.hide()
  if(i>=0||path==='home'||!path){

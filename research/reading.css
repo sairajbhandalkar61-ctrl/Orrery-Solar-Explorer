@@ -1,0 +1,30 @@
+@font-face{font-family:Geist;src:url(../assets/geist.woff);font-weight:100 900;font-display:swap}
+@font-face{font-family:"Inter Display";src:url(../assets/inter.woff);font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(../assets/geistmono.woff);font-weight:100 900;font-display:swap}
+body,small,figcaption,b,summary,th,td{font-family:Geist,Arial,sans-serif}
+h1,h2,h3{font-family:"Inter Display",Geist,sans-serif;font-variation-settings:"opsz" 32;letter-spacing:-.038em;font-weight:600;text-wrap:balance}
+header,.kicker,code{font-family:"Geist Mono",monospace}
+@media screen{
+ :root{color-scheme:dark}
+ body{background:#100e0c;color:#e4dcd7}
+ body main,body .manuscript{background:#141210;border-top:3px solid #fa7437;border-inline:1px solid #ffffff19;max-width:1080px;padding:clamp(20px,6vw,84px);overflow-wrap:anywhere}
+ h1{font-size:clamp(2.3rem,5.7vw,5rem);line-height:1.02}
+ h2{font-size:clamp(1.6rem,3vw,2.3rem)}
+ h1,h2,h3,strong{color:#fafaf9}
+ header,.kicker,a{color:#ffa16e}
+ a{text-underline-offset:4px}
+ .byline,.subhead,small,figcaption{color:#bfb5ac}
+ .abstract,.under,code,thead{background:#211c18}
+ td,th{border-color:#ffffff24}
+ th{font-weight:550;color:#fafafa}
+ .under{border-color:#ff8038}
+ .paperBack{display:inline-block;color:#fcf8f6;font-size:14px;text-decoration:none;margin:0 0 32px}
+ .paperBack:hover{color:#ffac78}
+ svg{background:#faf9f7;border-radius:7px}
+ tbody tr:hover{background:#fff1}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ h1{animation:lead .62s ease-out}
+ @keyframes lead{from{opacity:0;transform:translateY(15px)}}
+}
+@media print{.paperBack{display:none}}

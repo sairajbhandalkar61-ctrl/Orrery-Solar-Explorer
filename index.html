@@ -10,12 +10,12 @@
   setTimeout(()=>document.documentElement.classList.remove('arriving'),15000)
  }
 </script>
-<link rel="modulepreload" href="js/app.js?v=13">
-<link rel="modulepreload" href="js/studio.js?v=13">
-<link rel="modulepreload" href="js/render.js?v=13">
-<link rel="modulepreload" href="js/science.js?v=13">
-<link rel="modulepreload" href="js/core.js?v=13">
-<title>Orrery · Solar System and Deep Space</title>
+<link rel="modulepreload" href="js/app.js?v=14">
+<link rel="modulepreload" href="js/studio.js?v=14">
+<link rel="modulepreload" href="js/render.js?v=14">
+<link rel="modulepreload" href="js/science.js?v=14">
+<link rel="modulepreload" href="js/core.js?v=14">
+<title>Orrery · An interactive atlas of the universe</title>
 <meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft, search confirmed exoplanets across the Milky Way and discover the universe through telescope observations.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
@@ -23,13 +23,13 @@
 <link rel="preload" href="assets/textures/overview.webp" as="image">
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="science.css">
-<link rel="preload" as="font" href="assets/Roboto.woff" type="font/woff" crossorigin>
-<link rel="stylesheet" href="atlas.css?v=13">
+<link rel="preload" as="font" href="assets/geist.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="atlas.css?v=14">
 <link rel="stylesheet" href="modes.css">
 <link rel="stylesheet" href="observe.css">
-<link rel="stylesheet" href="milky-way.css?v=13">
-<link rel="stylesheet" href="studio.css?v=13">
-<link rel="preload" as="font" href="assets/Inter_400Regular.ttf" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="milky-way.css?v=14">
+<link rel="stylesheet" href="studio.css?v=14">
+<link rel="preload" as="font" href="assets/inter.woff" type="font/woff" crossorigin>
 </head>
 <body>
 <main id="space" aria-label="Interactive solar system">
@@ -157,45 +157,102 @@
 <section id="science" hidden aria-label="Deep space laboratory"></section>
 <noscript>Orrery needs JavaScript to display the interactive solar system.</noscript>
 <dialog id="showcase" aria-label="Orrery visual atlas">
- <div class="atlasFront">
-  <div class="mast">
-   <button class="signature" data-top aria-label="Orrery, top of page"><img src="assets/mark.svg" alt="">ORRERY</button>
-   <h1 tabindex="-1" autofocus>An interactive atlas<br>of the universe.</h1>
-   <div class="frontNav">
-    <button data-open="home" class="round dark">Solar System <span class="lean">↗</span></button>
-    <button id="directory" class="round" aria-expanded="false" aria-controls="frontMenu">Menu <span class="doubleLine"></span></button>
+ <div class="flightHead">
+  <div class="flightInner">
+   <button class="signature" data-top aria-label="Orrery, top of page"><img src="assets/mark.svg" alt="">Orrery</button>
+   <div class="navGroup">
+    <button id="directory" aria-expanded="false" aria-controls="frontMenu">Explore <i data-i="down"></i></button>
+    <button id="resources" aria-expanded="false" aria-controls="frontMenu">Resources <i data-i="down"></i></button>
+    <button data-open="research">Research</button>
+    <button data-jump="fieldGuide">Guide</button>
    </div>
+   <button id="frontMotion" aria-label="Pause motion"><i data-i="pause"></i></button>
+   <button data-open="home" class="primary">Solar System <span class="lean">↗</span></button>
+   <button id="miniNav" aria-expanded="false" aria-label="Menu" aria-controls="frontMenu"><span></span></button>
   </div>
-  <div id="cover">
-   <div id="orbitStage">
-    <canvas id="featureGlobe" aria-label="Rotating globe. Drag to turn, use the arrow keys to change planets." tabindex="0"></canvas>
-   </div>
-   <div class="planetTitle">
-    <div class="planetClass"><i></i><span id="featureClass">Gas giant</span></div>
-    <h2 id="featureName" aria-live="polite">Saturn</h2>
-    <button id="enterGlobe" class="round light">Explore in 3D <span class="lean">↗</span></button>
-   </div>
-   <div class="slideNav">
-    <button id="prevGlobe" aria-label="Previous planet"><i data-i="prev"></i></button>
-    <button id="nextGlobe" aria-label="Next planet"><i data-i="right"></i></button>
-   </div>
-  </div>
-  <div class="under">
-   <div class="count"><button id="frontMotion" aria-label="Pause motion"><i data-i="pause"></i></button><div id="indexDots"></div></div>
-   <button id="scrollNext"><span>↓</span> Scroll to explore</button>
-   <span class="dragNote"><i data-i="spin"></i> Drag to rotate</span>
-  </div>
+  <nav id="frontMenu" aria-label="Explore Orrery" hidden>
+   <div class="menuTop"><b id="menuHeading">Explore Orrery</b><button id="menuClose" aria-label="Close menu"><i data-i="close"></i></button></div>
+   <div id="frontLinks"></div>
+  </nav>
  </div>
- <section id="collection" aria-label="Featured experiences">
-  <div class="introLine"><h2>Beyond Earth</h2><button data-open="expedition" class="round dark">Start expedition <span class="lean">↗</span></button></div>
-  <div id="features"></div>
+ <section id="descent">
+  <div class="cosmos">
+   <canvas id="eventSky" aria-label="Illustrative black hole. Drag horizontally to turn the disk or scroll to approach the horizon."></canvas>
+   <div id="prologue">
+    <h1 id="openingTitle" tabindex="-1" autofocus>Every world.</h1>
+    <div id="secondTitle" aria-hidden="true">One universe.</div>
+    <div class="invitation">
+     <p>Travel from the Solar System to the edge of the observable universe. Turn a planet, follow a spacecraft, or watch two galaxies collide.</p>
+     <div class="choices"><button class="primary" data-jump="planets">Explore planets <span class="lean">↗</span></button><button class="secondary" data-open="expedition">Start expedition <span class="lean">→</span></button></div>
+    </div>
+    <button id="scrollNext"><span>↓</span> Scroll to the horizon</button>
+   </div>
+   <div id="ruler" aria-hidden="true"><div id="marker"><span>Camera radius</span><b>r = <span id="radiusNow">20.00</span> r<sub>s</sub></b></div></div>
+   <div id="threshold" inert>
+    <span class="eyeline">01 / Event horizon</span>
+    <h2>Where even light<br>cannot escape.</h2>
+    <p>At the event horizon, every path forward leads inward. The orange glow comes from hot gas still outside that boundary.</p>
+    <button data-open="14" class="primary">Enter black hole view <span class="lean">↗</span></button>
+   </div>
+  </div>
  </section>
- <div class="endFront"><button data-open="home" class="frontLink">Solar System <span>↗</span></button><button data-top class="round">Back to top ↑</button></div>
- <dialog id="frontMenu" aria-label="Explore Orrery">
-  <div class="menuTop">Explore Orrery<button id="menuClose" class="round">Close <i data-i="close"></i></button></div>
-  <div id="frontLinks"></div>
- </dialog>
+ <div class="ledger">
+  <div class="worldBelt"><span class="micro">Choose a planet to preview</span><div id="ticker"></div></div>
+  <section id="planets">
+   <div class="splitIntro reveal"><div><span class="eyeline">02 / Solar System</span><h2>Eight planets. <em>Eight ways to orbit the Sun.</em></h2></div><button data-open="home" class="lineLink">View orbit map <span class="lean">↗</span></button></div>
+   <div id="cover">
+    <div id="orbitStage"><canvas id="featureGlobe" aria-label="Rotating globe. Drag to turn, use the arrow keys to change planets." tabindex="0"></canvas></div>
+    <div class="planetTitle">
+     <div class="planetClass micro"><i></i><span id="featureClass">Gas giant</span></div>
+     <h2 id="featureName" aria-live="polite">Saturn</h2>
+     <p id="worldNote"></p>
+     <button id="enterGlobe" class="primary">Explore in 3D <span class="lean">↗</span></button>
+    </div>
+    <div class="slideNav"><button id="prevGlobe" aria-label="Previous planet"><i data-i="prev"></i></button><span class="micro" id="slideNumber">01 / 08</span><button id="nextGlobe" aria-label="Next planet"><i data-i="right"></i></button></div>
+    <span class="dragNote micro"><i data-i="spin"></i> Drag to rotate</span>
+   </div>
+   <div id="indexDots"></div>
+   <dl id="measurements"></dl>
+  </section>
+  <section id="collection" aria-label="Featured experiences">
+   <div class="splitIntro reveal"><div><span class="eyeline">03 / Interactive models</span><h2>Follow the light. <em>Find what bends it.</em></h2></div><p>Drag across a preview to change the view. Open a model for a full 360° orbit, adjustable controls and the science behind it.</p></div>
+   <div id="features"></div>
+  </section>
+  <section id="archive" class="reveal">
+   <div class="panelText"><span class="eyeline">04 / Observations</span>
+    <h2 id="recordName"></h2><p id="recordCopy"></p><small id="recordCredit"></small>
+    <button class="lineLink" id="openRecord">View observation <span class="lean">↗</span></button>
+    <div class="slideNav"><button id="pastRecord" aria-label="Previous observation"><i data-i="prev"></i></button><span class="micro" id="recordNumber"></span><button id="nextRecord" aria-label="Next observation"><i data-i="right"></i></button></div>
+   </div>
+   <button id="photoView" aria-label="Enlarge observation"><img id="recordImage" loading="lazy" alt=""></button>
+  </section>
+  <section id="atlasData">
+   <div class="splitIntro reveal"><div><span class="eyeline">05 / Research</span><h2>Inside the atlas. <em>What the numbers measure.</em></h2></div><button data-open="research" class="lineLink">Read the study <span class="lean">↗</span></button></div>
+   <div id="countGrid"></div>
+  </section>
+  <section id="paths">
+   <div class="splitIntro reveal"><div><span class="eyeline">06 / Expeditions</span><h2>Choose a direction. <em>Set your own pace.</em></h2></div><p>Follow a guided route, explore a slice of the sky or test a research question with a measured signal.</p></div>
+   <div class="chapterTabs"><button aria-pressed="true" id="watchPaths">Explore</button><button aria-pressed="false" id="learnPaths">Investigate</button></div>
+   <div id="pathGrid"></div>
+  </section>
+  <section id="fieldGuide" class="reveal">
+   <div class="panelText"><span class="eyeline">07 / Field guide</span><h2>Reading the sky.</h2><p>Find out where the data comes from, which scales change and how to get a clearer view.</p><button data-open="discover" class="lineLink">Sources and further reading <span class="lean">↗</span></button></div>
+   <div id="questions"></div>
+  </section>
+  <div id="outro" class="reveal">
+   <h2>Start close to home.</h2>
+   <p>Turn Earth toward the Sun, then pull back to see its orbit.</p>
+   <div class="choices"><button data-open="3" class="primary">Visit Earth <span class="lean">↗</span></button><button data-open="home" class="secondary">Solar System <span class="lean">→</span></button></div>
+  </div>
+  <footer class="flightFooter">
+   <div><b>Orrery</b><p>An interactive atlas of the universe by Sairaj Bhandalkar.</p></div>
+   <div><span class="micro">Explore</span><button data-open="home">Solar System</button><button data-open="milky-way/view">Milky Way</button><button data-open="universe">Universe map</button></div>
+   <div><span class="micro">Study</span><button data-open="observations">Images</button><button data-open="research">Research</button><button data-open="discover">Sources</button></div>
+   <div><span class="micro">Navigate</span><button data-jump="fieldGuide">Field guide</button><button data-jump="collection">3D models</button><button data-top>Back to top ↑</button></div>
+  </footer>
+  <div class="lettermark" aria-hidden="true">Orrery</div>
+ </div>
 </dialog>
-<script type="module" src="js/app.js?v=13"></script>
+<script type="module" src="js/app.js?v=14"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import {tracks} from './trajectories.js'
 import {bodies} from './data.js'
-import {planetPath,drawBody} from './render.js?v=13'
+import {planetPath,drawBody} from './render.js?v=14'
 import {icon} from './icons.js'
 const $=s=>document.getElementById(s)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2
