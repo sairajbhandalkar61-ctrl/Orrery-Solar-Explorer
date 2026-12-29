@@ -1,8 +1,8 @@
-# Orrery 2.0 preview
+# Orrery 2.0 project guide
 
-[Phone screenshot](docs/phone.webp) · [Desktop screenshot](docs/desktop.webp) · [Changes from the starting commit](https://github.com/sairajbhandalkar61-ctrl/Orrery-Solar-Explorer/compare/26dfc8d...orrery-2)
+[Phone screenshot](docs/phone.webp) · [Desktop screenshot](docs/desktop.webp) · [Changes from the starting commit](https://github.com/sairajbhandalkar61-ctrl/Orrery-Solar-Explorer/compare/26dfc8d...main)
 
-This branch keeps the existing black solar map, atlas and research material. Tap **More** on a phone or use the bottom row on a computer. Use **Auto** first. **Battery Saver** reduces background detail and resolution. **High** favours image detail. Screen refresh rate and sustained frame rate depend on the device.
+[Open the public atlas](https://orrery-sairaj.honestprimrose33.chatgpt.site/) or [go straight to the orbit map](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/home). On the map, tap **More** on a phone or use the bottom row on a computer. Use **Auto** first. **Battery Saver** reduces background detail and resolution. **High** favours image detail. Screen refresh rate and sustained frame rate depend on the device.
 
 <img src="docs/phone.webp" alt="Vertical solar map with all planets and the time controls visible" width="230"> <img src="docs/desktop.webp" alt="Desktop solar map with six modes and science shortcuts" width="660">
 
@@ -43,7 +43,7 @@ The renderer caches a compact light-path table and uses a separate WebGL2 pass f
 The app uses static HTML, CSS and JavaScript modules, Canvas, WebGL2 and an existing local Three.js build. No frontend compile step, package manager or credentials are needed to run the explorer. Use HTTP so imports and JSON requests work.
 
 ```sh
-git clone --branch orrery-2 https://github.com/sairajbhandalkar61-ctrl/Orrery-Solar-Explorer.git
+git clone https://github.com/sairajbhandalkar61-ctrl/Orrery-Solar-Explorer.git
 cd Orrery-Solar-Explorer
 python -m http.server 8000 --bind 127.0.0.1
 ```
@@ -51,7 +51,7 @@ python -m http.server 8000 --bind 127.0.0.1
 For the ZIP, start in the extracted folder containing index.html and run only the last line. Windows users can substitute `py -m http.server 8000 --bind 127.0.0.1`. Visit [localhost](http://127.0.0.1:8000/) or [Research](http://127.0.0.1:8000/#/research). Keep the server open. In another terminal at the same project root, use Node 24 and npm for the optional tests.
 
 ```sh
-node --test tests/physics.mjs tests/eclipse.mjs tests/missions.mjs tests/noaa.mjs tests/nova.mjs tests/horizon.mjs
+node --test tests/*.mjs
 npm install --no-save --package-lock=false playwright@1.62.1 eslint@9 globals@17
 npx playwright install chromium
 node tests/lint.cjs
@@ -107,12 +107,12 @@ Use `python scripts/horizons.py voyager` from the root to check the cache. The s
 
 ## Hosting and rollback
 
-The repository root is the deployable project. For a **Vercel preview**, choose the Other framework preset, root directory `.`, no install or build command and the default output directory. Keep the existing production branch unchanged. A linked Vercel CLI can make a preview with `vercel deploy` from this branch. No production command is needed for review. The tests here used the local static build. Vercel infrastructure and hosted functions were not exercised.
+The repository root contains the complete static explorer. For a Git deployment on Vercel, use `main` as the production branch with the Other preset. Leave the build command empty and serve the project root. The public atlas uses the packaged mission data and local NOVA rules. The optional API routes require a server runtime.
 
 - The browser reads the packaged vector files directly. Vercel also includes a read-only route, for example `/api/horizons?mission=voyager&from=2443936.5&to=2443937.5`. It reads an allowlist of files, requires dates in Julian TDB and restricts the interval to ten days. There is no arbitrary upstream query.
 - The local NOVA guide works without credentials. The optional explanation panel checks for availability on vercel.app hosts only. To enable it deliberately, supply server-side NOVA_ENDPOINT (an HTTPS chat-completions URL), NOVA_MODEL and NOVA_API_KEY. Leave them blank for offline-only rules. Never put secrets in client files. Only four fixed topics can be sent. Responses are plain text, cannot control the map, and are cached in the instance for a day. Each server instance has its own limit of 12 uncached calls per minute. Set an account spending limit before enabling a paid provider. Browser voice recognition may use its own network service.
-- For local rollback, save your work and switch back with `git switch main`, or serve the separate 26dfc8d worktree described above. The preview branch can remain available for comparison. If you later promote a Vercel release, record the previous production deployment ID first. To roll back, open the project's Deployments page and restore the recorded known-good deployment. Verify the home map, planet selection, Research and a mobile viewport.
-- On the private static preview, the full ZIP and split archives are built from the same tracked source files. Leave the included top-level directory structure intact. The private preview runs local NOVA rules and packaged mission data.
+- To compare with the original map, serve the separate `26dfc8d` worktree described above. If you later promote a Vercel release, record the previous production deployment ID first. To roll back, open the project's Deployments page and restore the recorded known-good deployment. Verify the home map, planet selection, Research and a mobile viewport.
+- [Download the project](https://orrery-sairaj.honestprimrose33.chatgpt.site/downloads/) as one ZIP or as separate code and asset archives. Keep the directory structure intact when extracting them.
 
 ## Files changed
 

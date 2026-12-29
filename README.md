@@ -1,10 +1,12 @@
-# Orrery 2.0 preview
+# Orrery 2.0
 
-[Try the experiments, see screenshots and review measurements](UPGRADE.md) · [Stable branch](https://github.com/sairajbhandalkar61-ctrl/Orrery-Solar-Explorer/tree/main)
+[Launch Orrery](https://orrery-sairaj.honestprimrose33.chatgpt.site/) · [Solar System](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/home) · [Research](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/research) · [Download the project](https://orrery-sairaj.honestprimrose33.chatgpt.site/downloads/)
 
 An interactive solar system and deep-space atlas by Sairaj Bhandalkar. Rotate the solar system, replay missions, inspect worlds and spacecraft, and compare visual models with astronomical measurements.
 
-On a phone, tap **More** to find the six modes, quality controls and experiments. Try **Send a signal to Mars** and predict the round trip.
+Scroll toward the black hole, or select **Explore planets** to go straight to the rotating planet gallery. Select **Solar System** for the orbit map. The spaceflight gallery includes Voyager, Webb and a spacewalk suit. The [project guide](UPGRADE.md) covers the experiments, tests and data sources.
+
+On the solar map, tap **More** on a phone to find the six modes, quality controls and experiments. Try **Send a signal to Mars** and predict the round trip.
 
 ## Milky Way
 
@@ -48,7 +50,7 @@ Serve this folder with any static HTTP server. For example, with Python 3 instal
 python -m http.server 8000
 ```
 
-On Windows, use `py -m http.server 8000` if needed. Visit [the solar system](http://localhost:8000/), [the map](http://localhost:8000/#/universe) or [the research dashboard](http://localhost:8000/#/research). Opening the HTML file directly can interfere with browser module loading.
+On Windows, use `py -m http.server 8000` if needed. Visit [the atlas](http://localhost:8000/), [the solar system](http://localhost:8000/#/home), [the map](http://localhost:8000/#/universe) or [the research dashboard](http://localhost:8000/#/research). Opening the HTML file directly can interfere with browser module loading.
 
 ## Deploy
 
@@ -60,7 +62,7 @@ The explorer runs as a static website. Optional Vercel functions are described i
 - [Pulsar study](research/paper.html) and [experiment guide](research/README.md)
 - [Research archive](research/atlas/Orrery-research.zip)
 
-The initial view compresses orbital distances and enlarges objects. Linear spacing preserves relative orbital distances with enlarged markers. The optional full and planet-specific residual corrections use reference positions from January 2000 through 1 December 2049. The models are for education and experimentation. Use authoritative ephemerides for navigation.
+The orbit map compresses orbital distances and enlarges objects. Linear spacing preserves relative orbital distances with enlarged markers. The optional full and planet-specific residual corrections use reference positions from January 2000 through 1 December 2049. The models are for education and experimentation. Use authoritative ephemerides for navigation.
 
 The high-refresh setting targets a 144 Hz display. Browser scheduling, device power settings, screen refresh rate and graphics hardware all affect playback. The timing panel reports animation callback intervals.
 
