@@ -1,6 +1,6 @@
 import {setupObserve} from './features/observe.js'
 import {$,load,save,badge,download} from './features/ui.js'
-import {drawBody,texture} from './render.js'
+import {drawBody,texture} from './render.js?v=13'
 import {icon} from './icons.js'
 const modes={home:'Orrery',sandbox:'N-Body Sandbox',weather:'Space Weather',roche:'Roche Lab',missions:'Missions',eclipse:'Surface Eclipse',mail:'Send a signal to Mars',pulse:'Photon pulse',studio:'Planet Studio',birthday:'Cosmic birthday',flight:'Pilot mode',history:'Universe time machine',art:'Orbit Art',passport:'Explorer Passport',nova:'NOVA guide'}
 const bundles={mail:'signals',pulse:'signals',sandbox:'sandbox',roche:'roche',studio:'studio',weather:'weather',missions:'missions',eclipse:'eclipse',flight:'flight',birthday:'creative',art:'creative',passport:'creative',history:'creative',nova:'nova'}

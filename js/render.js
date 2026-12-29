@@ -1,5 +1,5 @@
 import {solarWell,routeSketch,meridians,moonArc,polarLight,jovianMoons} from './features/solar-art.js'
-import {gpuGlobe} from './surface.js'
+import {gpuGlobe} from './surface.js?v=13'
 import {worldIds,days,satellites,groups} from './catalog.js'
 import {bodies} from './data.js'
 let phaseLight=.79
@@ -14,8 +14,8 @@ const obliquity=[.1,.03,.06,-.32,-.2,.12,-.34,1.65,-.4,.04]
 for(const i of worldIds.slice(10)){
  world[i]=bodies[i][0];obliquity[i]=-.12;colors[i]='#c7d7e7'
 }
-export function drawBody(ctx,i,x,y,r,a,lat=0){
- globe(ctx,i,x,y,r,-1,-1,0,r>75,a,lat)
+export function drawBody(ctx,i,x,y,r,a,lat=0,studio=false){
+ globe(ctx,i,x,y,r,-1,-1,0,r>75,a,lat,false,studio)
 }
 
 const jovianPeriods=groups[5].map(i=>satellites[i][1])
@@ -55,7 +55,13 @@ function ringSurface(im){
   const k=4*Math.floor(radius),j=4*(y*n+x),a=radius%1
   for(let q=0;q<4;q++)data.data[j+q]=(1-a)*profile[k+q]+a*profile[k+q+4]
  }
- ctx.putImageData(data,0,0);return out
+ ctx.putImageData(data,0,0)
+ // A broad penumbra falls across the far side of the ring plane.
+ ctx.globalCompositeOperation='source-atop'
+ const shadow=ctx.createLinearGradient(half,0,n,0)
+ shadow.addColorStop(0,'#130c0800');shadow.addColorStop(1,'#1b10084a')
+ ctx.fillStyle=shadow;ctx.fillRect(0,0,n,n)
+ return out
 }
 // Inverse orthographic projection onto a rotating sphere. Cache normals and longitude across frames.
 function makeGlobe(n){
@@ -68,7 +74,7 @@ function makeGlobe(n){
  }
  return {n,c,ctx,img,arr}
 }
-function shade(i,g,angle,lat,lx,ly,lz){
+function shade(i,g,angle,lat,lx,ly,lz,studio){
  let {n,ctx,img,arr}=g,D=img.data,{data:t,width:w,height:h}=textures[i],ct=cos(lat),st=sin(lat)
  if(lat!==0&&g.view!==lat){
   if(!g.projected)g.projected=new Float32Array(n*n*2)
@@ -94,7 +100,18 @@ function shade(i,g,angle,lat,lx,ly,lz){
   }
   let light=clamp((x*lx+y*ly+z*lz+.035)*.99,0,1)
   let edge=1-z,amp=.19+.92*Math.sqrt(light),rim=edge*edge*edge*(.14+.86*light)
-  if(i===6)amp*=.995
+  if(studio){
+   amp=.055+1.11*Math.sqrt(light)
+   if(i===6){
+    // Trace the direction to the Sun to cast the rings onto the cloud tops.
+    const plane=y*ct+z*st,den=ly*ct+lz*st
+    const dist=-plane/den
+    if(dist>0){
+     const rho=(x+lx*dist)**2+(y+ly*dist)**2+(z+lz*dist)**2
+     if(rho>1.54&&rho<5.37)amp*=rho>3.96&&rho<4.24?.97:rho<2.25?.81:.44
+    }
+   }
+  }
   if(i===3){D[p]=r*amp+52*rim;D[p+1]=gr*amp+148*rim+8*light;D[p+2]=b*amp+275*rim+30*light}
   else{
    if(i===8){r*=.51;gr*=.74;b*=1.21}
@@ -136,7 +153,7 @@ function corona(){
 let flare
 // Start on the Great Red Spot and keep that longitude through the HD transition.
 function initialLongitude(i){return i===3?1.72:i===5?-1.64:0}
-function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false){
+function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false,studio=false){
  if(r<=0)return
  ctx.save();ctx.translate(x,y)
  let angle=obliquity[i]
@@ -161,12 +178,12 @@ function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false){
    g=makeGlobe(n);sprites[i]=g
   }
   let a=spin+initialLongitude(i)
-  let azimuth=inspect||thumb?-.78:Math.atan2(ly,lx),lz=thumb?.64:inspect?phaseLight:.63
+  let azimuth=studio?-2.72:inspect||thumb?-.78:Math.atan2(ly,lx),lz=studio?.37:thumb?.64:inspect?phaseLight:.63
   if(i===0)azimuth=0
   let key=[Math.round(a*n*.45),Math.round(lat*n*.45),Math.round(azimuth*100),lz].join(':')
   if(key!==g.key){
    let d=Math.sqrt(1-lz*lz)
-   shade(i,g,a,i===6?lat-.35:lat,cos(azimuth-angle)*d,sin(azimuth-angle)*d,lz);g.key=key
+   shade(i,g,a,i===6?lat-.35:lat,cos(azimuth-angle)*d,sin(azimuth-angle)*d,lz,studio);g.key=key
   }
   ctx.drawImage(g.c,-r,-r,2*r,2*r)
  }else{
@@ -185,7 +202,7 @@ function thumb(i){
 let version=0
 const small=[],hdMaps=new Map(),requested=new Set(),pending=new Set()
 function install(i,map){
- textures[i]=map;sprites[i]=null;version++
+ textures[i]=map;sprites[i]=null;version++;window.dispatchEvent?.(new Event("orrerytexture"))
  if(requested.has(i)&&!thumbs[i])thumb(i)
 }
 function sheet(name,ids,cols,width){
@@ -223,7 +240,7 @@ export function texture(i,detail=false){
  img.onerror=()=>pending.delete(i)
 }
 sheet('overview',worldIds.slice(0,10),2,512)
-load('textures/rings.png',im=>{rings=ringSurface(im);version++;if(thumbs[6])thumb(6)})
+load('textures/rings.png',im=>{rings=ringSurface(im);version++;window.dispatchEvent?.(new Event("orrerytexture"));if(thumbs[6])thumb(6)})
 let starTile
 function sky(ctx,w,h,ang,el,show){
  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)

@@ -4,8 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<script>
+ if(!location.hash||location.hash==='#/start'){
+  document.documentElement.classList.add('arriving')
+  setTimeout(()=>document.documentElement.classList.remove('arriving'),15000)
+ }
+</script>
+<link rel="modulepreload" href="js/app.js?v=13">
+<link rel="modulepreload" href="js/studio.js?v=13">
+<link rel="modulepreload" href="js/render.js?v=13">
+<link rel="modulepreload" href="js/science.js?v=13">
+<link rel="modulepreload" href="js/core.js?v=13">
 <title>Orrery · Solar System and Deep Space</title>
-<meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft search confirmed exoplanets across the Milky Way and discover the universe through telescope observations.">
+<meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft, search confirmed exoplanets across the Milky Way and discover the universe through telescope observations.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <link rel="preload" href="assets/sky.webp" as="image">
@@ -13,10 +24,12 @@
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="science.css">
 <link rel="preload" as="font" href="assets/Roboto.woff" type="font/woff" crossorigin>
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=13">
 <link rel="stylesheet" href="modes.css">
 <link rel="stylesheet" href="observe.css">
-<link rel="stylesheet" href="milky-way.css">
+<link rel="stylesheet" href="milky-way.css?v=13">
+<link rel="stylesheet" href="studio.css?v=13">
+<link rel="preload" as="font" href="assets/Inter_400Regular.ttf" type="font/ttf" crossorigin>
 </head>
 <body>
 <main id="space" aria-label="Interactive solar system">
@@ -143,6 +156,46 @@
 </section>
 <section id="science" hidden aria-label="Deep space laboratory"></section>
 <noscript>Orrery needs JavaScript to display the interactive solar system.</noscript>
-<script type="module" src="js/app.js"></script>
+<dialog id="showcase" aria-label="Orrery visual atlas">
+ <div class="atlasFront">
+  <div class="mast">
+   <button class="signature" data-top aria-label="Orrery, top of page"><img src="assets/mark.svg" alt="">ORRERY</button>
+   <h1 tabindex="-1" autofocus>An interactive atlas<br>of the universe.</h1>
+   <div class="frontNav">
+    <button data-open="home" class="round dark">Solar System <span class="lean">↗</span></button>
+    <button id="directory" class="round" aria-expanded="false" aria-controls="frontMenu">Menu <span class="doubleLine"></span></button>
+   </div>
+  </div>
+  <div id="cover">
+   <div id="orbitStage">
+    <canvas id="featureGlobe" aria-label="Rotating globe. Drag to turn, use the arrow keys to change planets." tabindex="0"></canvas>
+   </div>
+   <div class="planetTitle">
+    <div class="planetClass"><i></i><span id="featureClass">Gas giant</span></div>
+    <h2 id="featureName" aria-live="polite">Saturn</h2>
+    <button id="enterGlobe" class="round light">Explore in 3D <span class="lean">↗</span></button>
+   </div>
+   <div class="slideNav">
+    <button id="prevGlobe" aria-label="Previous planet"><i data-i="prev"></i></button>
+    <button id="nextGlobe" aria-label="Next planet"><i data-i="right"></i></button>
+   </div>
+  </div>
+  <div class="under">
+   <div class="count"><button id="frontMotion" aria-label="Pause motion"><i data-i="pause"></i></button><div id="indexDots"></div></div>
+   <button id="scrollNext"><span>↓</span> Scroll to explore</button>
+   <span class="dragNote"><i data-i="spin"></i> Drag to rotate</span>
+  </div>
+ </div>
+ <section id="collection" aria-label="Featured experiences">
+  <div class="introLine"><h2>Beyond Earth</h2><button data-open="expedition" class="round dark">Start expedition <span class="lean">↗</span></button></div>
+  <div id="features"></div>
+ </section>
+ <div class="endFront"><button data-open="home" class="frontLink">Solar System <span>↗</span></button><button data-top class="round">Back to top ↑</button></div>
+ <dialog id="frontMenu" aria-label="Explore Orrery">
+  <div class="menuTop">Explore Orrery<button id="menuClose" class="round">Close <i data-i="close"></i></button></div>
+  <div id="frontLinks"></div>
+ </dialog>
+</dialog>
+<script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>

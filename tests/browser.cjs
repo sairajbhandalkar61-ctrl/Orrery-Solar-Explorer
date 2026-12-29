@@ -16,7 +16,15 @@ const sizes=[[320,568],[360,800],[390,844],[430,932],[844,390],[768,1024],[1366,
  const mode=async id=>{await p.evaluate(id=>document.querySelector('[data-mode="'+id+'"]').click(),id);await p.waitForSelector('#controls .labBody>*');await wait(60)}
  const leave=()=>click('#exitMode')
  const set=async(sel,v)=>p.locator(sel).evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},v)
- await p.goto(url);await wait(600)
+ await p.goto(url)
+ await p.waitForSelector('#showcase[open]')
+ assert.equal(await p.textContent('#featureName'),'Saturn')
+ await click('#nextGlobe')
+ assert.equal(await p.textContent('#featureName'),'Earth')
+ await click('#directory')
+ await click('#frontLinks [data-open="home"]')
+ await p.waitForSelector('#showcase',{state:'hidden'})
+ await wait(600)
  for(const [width,height] of sizes){
   await p.setViewportSize({width,height});await wait(350)
   const stats=await p.evaluate(()=>{

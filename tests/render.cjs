@@ -26,7 +26,7 @@ const url=process.env.ORRERY_URL||'http://127.0.0.1:8000/'
     proto.drawElements=function(...a){window.draws++;return draw.apply(this,a)}
    }
   },fallback)
-  await p.goto(url)
+  await p.goto(url+'#/home')
   await p.click('#more');await p.click('#panel [data-util=grid]')
   await p.waitForTimeout(500)
   if(!fallback)await p.waitForFunction(()=>window.draws>0)

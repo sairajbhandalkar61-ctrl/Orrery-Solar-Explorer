@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
-import {drawBody} from './render.js'
-import {pulseScene} from './skyLab.js'
+import {drawBody} from './render.js?v=13'
+import {pulseScene} from './skyLab.js?v=13'
 const $=id=>document.getElementById(id)
 const TAU=Math.PI*2,{sin,cos}=Math
 const path=[

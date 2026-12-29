@@ -2,7 +2,7 @@ import {project} from './project.js'
 import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
-import {signal,pulseScene} from './skyLab.js'
+import {signal,pulseScene} from './skyLab.js?v=13'
 import {encounter,encounterEvents,phaseName} from './encounter.js'
 const pages=['milky-way','universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
 const titles=['Milky Way','Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
@@ -23,7 +23,7 @@ export function labItems(q='',list=pages){
  if(q)obs.filter(o=>o.file).forEach(o=>all.push(['observations/'+o.key,o.name,o.category+' '+o.caption,'image']))
  return all.filter(([p,t,d])=>q?(t+' '+d).toLowerCase().replace(/[^a-z0-9]/g,'').includes(q):list.includes(p)).map(([p,t,_,s])=>'<button class="item short" data-sc="'+p+'">'+icon(s)+t+icon('right')+'</button>').join('')
 }
-export function scienceRoom(close,show){
+export function scienceRoom(close,show,home){
  let box=$('science'),dispose=null,back='',returnTo
  function quit(){
   dispose?.();dispose=null;document.body.classList.remove("labOpen");box.hidden=true;box.replaceChildren()
@@ -50,7 +50,7 @@ export function scienceRoom(close,show){
   if(id==='milky-way'){
    body.textContent='Opening the Milky Way…'
    import('./milky-way.js').then(m=>{
-    if(body.isConnected)dispose=m.milkyWay(body,key,()=>{quit();$('brand').click()})
+    if(body.isConnected)dispose=m.milkyWay(body,key,()=>{quit();home()})
    }).catch(()=>{if(body.isConnected)body.textContent='Could not open the Milky Way. Go back and retry.'})
   }
   if(['pulsar','galaxy-collision'].includes(id))dispose=scene(body,id==='pulsar',key)
@@ -59,7 +59,7 @@ export function scienceRoom(close,show){
   const module=id==='research'&&key?'bench':id
   if(['universe','originals','expedition','bench'].includes(module)){
    const path=module==='originals'?'universe':module
-   import('./'+path+'.js').then(m=>{
+   import('./'+path+'.js'+(path==='expedition'?'?v=13':'')).then(m=>{
     if(body.isConnected)dispose=m[module](body,key,visit)
    }).catch(()=>{if(body.isConnected)body.textContent='Could not load this view. Go back and retry.'})
   }

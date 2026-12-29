@@ -3,7 +3,7 @@ const {chromium}=require('playwright')
  const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader']})
  for(const [width,height] of [[390,844],[1366,768]]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<700})
-  await p.goto(process.env.ORRERY_URL||'http://127.0.0.1:8000/');await p.waitForTimeout(1400)
+  await p.goto((process.env.ORRERY_URL||'http://127.0.0.1:8000/')+'#/home');await p.waitForTimeout(1400)
   console.log(width,await p.evaluate(async()=>{
    const samples=[]
    let last=0

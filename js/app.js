@@ -1,12 +1,13 @@
-import {setup,modeItems,qualityMenu} from './core.js'
+import {frontPage} from './studio.js?v=13'
+import {setup,modeItems,qualityMenu} from './core.js?v=13'
 import {monitor} from './project.js'
 import {calibration} from './orbits.js'
-import {scienceRoom,labItems} from './science.js'
+import {scienceRoom,labItems} from './science.js?v=13'
 import {icon} from './icons.js'
 import {craftIds,groups,worldIds,satellites,vehicles,flights,destinations as routes} from './catalog.js'
 let replayAttempt=0
-import {black,bootLab,lesson,compareWorlds} from './lab.js'
-import {renderer,preview,solarDistance,texture} from './render.js'
+import {black,bootLab,lesson,compareWorlds} from './lab.js?v=13'
+import {renderer,preview,solarDistance,texture} from './render.js?v=13'
 import {bodies,articles} from './data.js'
 import {urls,photos} from './links.js'
 const $=s=>document.getElementById(s)
@@ -100,7 +101,7 @@ async function replay(k='voyager'){
  const current=++replayAttempt
  replayKey=k
  let startReplay
- try{({startReplay}=await import('./replay.js'))}catch{if(current===replayAttempt){replayKey='';notify('Trajectory data could not load. Please retry.')}return}
+ try{({startReplay}=await import('./replay.js?v=13'))}catch{if(current===replayAttempt){replayKey='';notify('Trajectory data could not load. Please retry.')}return}
  if(current!==replayAttempt)return
  startReplay(k,show,()=>{replayKey='';history.replaceState(null,'',anchor)})
 }
@@ -341,7 +342,7 @@ function nav(d){
  if(tour>=0){tour+=d;if(tour>9||tour<0)home();else show(tourStops[tour],true)}
  else show((state.index+d+bodies.length)%bodies.length)
 }
-const room=scienceRoom(close,show)
+const room=scienceRoom(close,show,home)
 const actions={globeWide:()=>widePlanet(!state.globeWide),adjust,shareMap,meter:rendering,saveMap:()=>{view.capture();close()},camera,resetCam:()=>{spacing(false);reset();close()},rotateMap:()=>rotation(!orbitAuto),rolling:()=>{rotation(!orbitAuto);close()},spacing:()=>{spacing(!metric);close()},toGalaxy:()=>room.visit('milky-way'),mapUniverse:()=>room.visit('universe'),voyage:()=>room.visit('expedition'),fastDisplay:()=>{window.fastDisplay=!window.fastDisplay;window.maxDetail=false;syncSpeed()},quality:()=>{window.maxDetail=!window.maxDetail;window.fastDisplay=false;syncSpeed()},pulsar:()=>room.visit('pulsar'),collision:()=>room.visit('galaxy-collision'),researchBtn:()=>room.visit('research'),search,flights:()=>replay(),blackhole:()=>show(14),fleet:()=>listing(1),nasa:()=>lab.nasa(),missions,compare:()=>compareWorlds(state,state.index,open,head),settings:viewOptions,restoreView:()=>{state.light=.79;reset();close()},tracking:()=>follow(-1),faster:()=>setRate(21600),moons:()=>moonSystem(state.index),toggleMarks:()=>$('annotate').click(),explore:()=>listing(),systemTitle:destinations,back:backHome,brand:home,layers,calendar,speed,scale,help,sources,play,now,reset,overhead:toggleView,rev:()=>step(-1),fwd:()=>step(1),reverse:()=>{setRate(-state.rate);close()},zoomin:()=>view.scaleBy(1.27),zoomout:()=>view.scaleBy(.79),spin:()=>{state.syncSpin=false;state.auto=!state.auto;syncSpinButton()},tour:()=>{tour=0;show(tourStops[0],true)},exit:home,close:()=>menu?close():backHome(),restore:()=>{window.fastDisplay=true;window.maxDetail=false;revision++;calibration(null);state.refined=0;spacing(false);window.dispatchEvent(new Event('resize'));state.perspective=false;Object.keys(state.flags).forEach(k=>state.flags[k]=true);layers()},screen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen is unavailable in this browser.')}}}
 Object.entries(actions).forEach(([k,f])=>{if($(k)&&k!=='close')$(k).onclick=f})
 document.addEventListener('fullscreenchange',()=>{$('screen').innerHTML=icon(document.fullscreenElement?'shrink':'expand')})
@@ -364,6 +365,7 @@ function delegate(e){
 }
 info.onclick=panel.onclick=$('moonLabels').onclick=delegate
 document.addEventListener('keydown',e=>{
+ if($('showcase').open)return
  if(e.ctrlKey||e.metaKey||e.altKey||e.key===' '&&e.target.matches('button'))return
  if(!$('science').hidden){room.keys(e);return}
  if(replayKey){if(e.key==='Escape'){if($('replay').hidden){replayAttempt++;replayKey=''}else $('leaveReplay').click()}else if(e.key===' '&&e.target.tagName!=='SELECT'){e.preventDefault();$('runPath').click()}return}
@@ -392,6 +394,7 @@ function updateMeter(t){
  meter.setAttribute('aria-label',fps+' frames per second')
 }
 function loop(time){
+ if($('showcase').open){prev=time;requestAnimationFrame(loop);return}
  updateMeter(time)
  monitor(time,(!$('science').hidden?$('science').className:replayKey?'replay':state.index<0?'map':bodies[state.index][0]))
  const dt=Math.max(0,time-prev);prev=time
@@ -413,10 +416,23 @@ const modes2=setup({state,view,close,open,head,notify,show,actions,rotation,spin
  else if(key==='science')room.visit(arg)
  else actions[key]?.()
 }})
+const front=frontPage(destination=>{
+ home()
+ if(typeof destination==='number')show(destination)
+ else if(destination!=='home')room.visit(destination)
+})
+$('brand').title='Open visual atlas'
+$('brand').onclick=()=>{home();front.open()}
+if(!location.hash||location.hash==='#/start')front.open()
 const bodyFromHash=()=>bodies.findIndex(b=>location.hash==='#/'+b[0].toLowerCase().replaceAll(' ','-'))
 // Pasting a second Orrery link in an existing tab only changes the hash.
 window.addEventListener('hashchange',()=>{
  const i=bodyFromHash(),path=location.hash.slice(2)
+ if(path==='start'||!path){
+  if(!$('science').hidden)$('scBack').click()
+  home();front.open();return
+ }
+ front.hide()
  if(i>=0||path==='home'||!path){
   if(!$('science').hidden)$('scBack').click()
   if(i>=0)show(i)
