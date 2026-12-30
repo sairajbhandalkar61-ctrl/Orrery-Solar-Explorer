@@ -1,9 +1,9 @@
-import {approach} from './descent.js?v=14'
-import {guide,describeCraft} from './guide.js?v=14'
+import {approach} from './descent.js?v=16'
+import {guide,describeCraft} from './guide.js?v=16'
 import {bodies} from './data.js'
 import {icon} from './icons.js'
-import {drawBody,texture} from './render.js?v=14'
-import {pulseScene} from './skyLab.js?v=14'
+import {drawBody,texture} from './render.js?v=16'
+import {pulseScene} from './skyLab.js?v=16'
 
 const items=[
  [6,'Saturn','Gas giant','#f9cf98',-.055],
@@ -31,6 +31,7 @@ export function frontPage(launch){
  let paused=reduce,at=0,previous=0,frameId=0,sceneId=0,drag=null
  let spin=0,latitude=0,dx=0,dy=0,scroll=0,tx=0,ty=0,speed=0,clock=0,paint=true,lastHero=0
  let boundsDirty=true,fold=0,track=0,coverY=0,coverBottom=0,progress=0,lastRev=-1
+ let jumpMotion=null
  let introDirty=true,lastIntro=-100,hx=0,hy=0,mx=0,my=0
  const sky=$('eventSky'),threshold=$('threshold'),intro=$('prologue'),scale=$('ruler'),marker=$('marker')
  sky.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5})
@@ -93,7 +94,7 @@ export function frontPage(launch){
   const craft=r.craft,live=()=>page.open&&sceneId===id&&r.craft===craft
   try{
    if(key==='voyager'){
-    const m=await import('./craft.js')
+    const m=await import('./craft.js?v=16')
     if(!live())return
     const model=await m.model(craft,{light:craft==='emu'?.36:.84},holder)
     if(!live())return
@@ -105,7 +106,7 @@ export function frontPage(launch){
     r.draw=(now,w,h)=>disk.draw(projection(-.6+r.t*.055+r.tilt+r.yaw,(90-r.value)*Math.PI/180+r.lat,-.36),Math.min(w*.49,h*.65),w,h,Math.min(1.75,devicePixelRatio),r.t)
     r.dispose=()=>disk.dispose()
    }else if(key==='horizon'){
-    const m=await import('./horizon.js')
+    const m=await import('./horizon.js?v=16')
     if(!live())return
     const model=m.model({target:holder,cinema:true,lens:true,running:true,flow:.55})
     r.draw=()=>model(r.t*1000,1,r.tilt+r.yaw,r.value*Math.PI/180-.151+r.lat,1.19,false)
@@ -195,7 +196,10 @@ export function frontPage(launch){
   for(const [sx,sy,depth] of points){
    c.globalAlpha=.15+depth*.46
    const size=.52+depth*.96
-   c.fillRect(sx*w+dx*depth*12,sy*h+dy*depth*12+pan*.035,size,size)
+   const drift=reduce||paused?0:clock*(.5+depth*2.8)
+   const u=(sx*w+dx*depth*12+drift+w)%w,v=sy*h+dy*depth*12+pan*.035
+   const streak=reduce||paused?0:Math.min(8,Math.abs(speed)*depth*2)
+   c.fillRect(u,v,size+streak,size)
   }
   c.globalAlpha=1
   c.translate(x,y+pan*.038)
@@ -233,6 +237,14 @@ export function frontPage(launch){
   frameId=requestAnimationFrame(loop)
   const dt=Math.max(0,Math.min(.1,(now-previous)/1000));previous=now
   if(document.hidden)return
+  // A native smooth scroll can be cancelled as focus leaves the fading
+  // prologue. Keep the destination until the easing completes or input resumes.
+  if(jumpMotion){
+   const {from,to,start}=jumpMotion
+   const u=clamp((now-start)/810,0,1)
+   page.scrollTop=from+(to-from)*u*u*(3-2*u)
+   if(u===1)jumpMotion=null
+  }
   if(boundsDirty||introDirty)scrollScene()
   const moving=!paused&&!drag&&menu.hidden
   if(moving){
@@ -269,13 +281,18 @@ export function frontPage(launch){
  function jump(target){
   closeMenu()
   const y=target==='top'?0:target==='horizon'?track:$(target).getBoundingClientRect().top+page.scrollTop-bar.offsetHeight
-  page.scrollTo({top:y,behavior:reduce||paused?'instant':'smooth'})
+  jumpMotion=null
+  if(reduce||paused)page.scrollTop=y
+  else jumpMotion={from:page.scrollTop,to:y,start:performance.now()}
  }
  $('frontMotion').onclick=()=>setMotion(!paused)
  $('prevGlobe').onclick=()=>select(at-1)
  $('nextGlobe').onclick=()=>select(at+1)
  $('enterGlobe').onclick=()=>enter(items[at][0])
  $('scrollNext').onclick=()=>jump('horizon')
+ for(const event of ['wheel','pointerdown','touchstart','keydown']){
+  page.addEventListener(event,()=>{jumpMotion=null},{passive:true})
+ }
  page.onscroll=()=>{
   const next=page.scrollTop
   if(menu.hidden&&Math.abs(next-scroll)>1)bar.classList.toggle('recede',next>scroll&&next>98)
@@ -319,7 +336,7 @@ export function frontPage(launch){
  window.addEventListener('orrerytexture',()=>{paint=true})
  function hide(){
   if(!page.open)return
-  closeMenu();selected=null;page.close();cancelAnimationFrame(frameId);watcher.disconnect();sceneId++
+  jumpMotion=null;closeMenu();selected=null;page.close();cancelAnimationFrame(frameId);watcher.disconnect();sceneId++
   for(const r of previews){
    r.dispose?.();r.holder.replaceChildren();r.ready=r.visible=false;r.dispose=r.draw=null
    r.box.classList.remove('rendered','poster')

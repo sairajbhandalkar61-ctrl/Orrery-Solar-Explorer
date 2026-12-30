@@ -396,3 +396,59 @@ html.arriving body:before{position:fixed;inset:0;z-index:2147483646;display:grid
  #showcase .choices{gap:5px}
  #showcase .choices button{font-size:11px;padding:0 7px}
 }
+
+/* Lens and field are separate so scroll and parallax stay on the compositor. */
+.cosmos{background:#030304}
+.eventLens{position:absolute;inset:0;pointer-events:none}
+.eventLens canvas{display:block}
+#showcase .flightHead{background:linear-gradient(180deg,#101012fa,#060607f5);border-bottom-color:#fff2}
+#showcase #openingTitle,#showcase #secondTitle{text-shadow:0 2px 18px #000a,0 8px 60px #0009}
+#showcase .invitation p{color:#d2cbc6;text-shadow:0 1px 5px #000,0 0 18px #000}
+#showcase #threshold p{color:#d6cec7}
+/* Thin highlights and two shadow distances separate the instruments from
+   the sky. Keep the effect on control surfaces, away from telescope images. */
+:root{
+ --polish:linear-gradient(153deg,#ffedd90d,transparent 30%,transparent 69%,#aff0ff06),linear-gradient(180deg,#ffffff05,transparent 32%);
+ --float:inset 0 1px #fff2,inset 0 -1px #0008,0 2px 5px #0004,0 15px 38px #0006;
+ --glint:inset 0 1px 1px #ffffff28,inset 0 -2px 3px #0002,0 2px 6px #0003
+}
+body :is(#info,#panel,#timeline,#maptools .buttons,#modes,#invite,#rail,#tracking,#tour,#diskbar,#experiment,#readout,#instruments,#frontMenu,.glass:not(.search),#science .scSide,#science #mwPanel){
+ background-image:var(--polish),linear-gradient(155deg,#171718f2,#0a090af7);
+ border-color:#ece4da29;box-shadow:var(--float)
+}
+body #showcase :is(button.primary,button.secondary,.slideNav button,.openScene,#frontMotion,.chapterTabs),body :is(#explore,#panel .soft,#info .quick button,#focusnav button,#science .scLinks a,#science .scFilters button,#experiment .labBody button){
+ background-image:linear-gradient(150deg,#fff1,transparent 55%),linear-gradient(#ffffff08,transparent);
+ box-shadow:var(--glint)
+}
+body #showcase button.primary,body header #explore{
+ background-image:linear-gradient(177deg,#fff,#f8f7f4 56%,#e2dfdc);
+ box-shadow:inset 0 1px 1px white,inset 0 -1px 2px #2a170c24,0 3px 9px #0004,0 0 21px #fff1
+}
+#showcase .ledger{background:linear-gradient(145deg,#121212,#0c0b0c 68%,#100f0e)}
+#showcase :is(.featureRow,#measurements,#countGrid,#archive,#fieldGuide,.worldBelt,.tune,#fleetChoice),#science :is(.scBench,.scReports article,.scLink,.scGallery button),#panel :is(.tile,.modelGrid button),#experiment .labBody article{
+ box-shadow:inset 0 1px #fff1,inset 0 -1px #0005;background-image:var(--polish)
+}
+#showcase :is(.stage,#cover,#photoView){box-shadow:inset 0 18px 44px #0003,inset 0 -24px 51px #0005}
+#showcase :is(#indexDots,#fleetChoice) button[aria-pressed=true]{
+ background:radial-gradient(ellipse at 50% 120%,#ff7b3638,transparent 73%);
+ box-shadow:inset 0 -1px #ffb57655;text-shadow:0 0 16px #ff78187a
+}
+#showcase .signature img{filter:brightness(2) drop-shadow(0 0 8px #ffdfbc38)}
+#showcase .eyeline,#info .kicker,#science .kicker{ text-shadow:0 0 16px #ff772d30 }
+#showcase #marker{filter:drop-shadow(0 0 4px #ff92353b)}
+@media(hover:hover){
+ body #showcase button.primary:hover,body header #explore:hover{background-image:linear-gradient(175deg,#fff7e9,#ffbe8e);box-shadow:0 0 24px #ffa0623b,inset 0 1px 1px white}
+ #showcase :is(.openScene,button.secondary,.slideNav button):hover,body :is(#panel .item,#science .scGallery button,#science .scLink,.quick button):hover{
+  box-shadow:inset 0 1px #ffffff3b,inset 0 0 18px #ff9f4c10,0 4px 18px #0004;border-color:#ffd9b84d
+ }
+}
+.eventDust{pointer-events:none;position:absolute;inset:0;display:block;width:100%;height:100%}
+#showcase #featureGlobe,#showcase .stage :is(canvas,.scStars),#system,#scStage canvas,#mwDisk canvas{
+ filter:contrast(1.025) saturate(1.055)
+}
+#showcase .stage.voyager.rendered{background:radial-gradient(ellipse at 55% 30%,#27293260,#03040794 74%),url(assets/stars.webp) center/cover #08090b}
+@media(prefers-reduced-motion:reduce){.eventDust{display:none}}
+@media(max-width:735px) and (orientation:portrait){
+ #showcase .invitation p{font-size:clamp(14px,1.9svh,16px)}
+ #showcase #secondTitle{white-space:nowrap;bottom:auto}
+}

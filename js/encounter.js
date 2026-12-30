@@ -1,4 +1,4 @@
-import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js'
+import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js?v=16'
 
 export function encounterEvents(centers){
  const distances=centers.map(([x,y,X,Y])=>Math.hypot(x-X,y-Y))

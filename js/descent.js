@@ -1,92 +1,116 @@
-// A stylized approach. Radii are Schwarzschild units, not a trajectory or a ray-traced observation.
+import {panorama} from './radiance.js'
+// The opening and the instrument share the same Schwarzschild light paths.
+// Scrolling moves an illustrative camera. It doesn't integrate a falling observer.
+import {model} from './horizon.js?v=16'
+
 const tau=2*Math.PI
 const clamp=x=>Math.max(0,Math.min(1,x))
-const ramp=(x,a,b)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)}
+function ramp(x,a,b){
+ const u=clamp((x-a)/(b-a))
+ return u*u*(3-2*u)
+}
+
 export function approach(canvas){
  const ctx=canvas.getContext('2d',{alpha:false})
- let w,h,res,disc,halo,edge,depth,turn=0,pitch=0,grab,drag=0
- let seed=148
- const rnd=()=>((seed=1664525*seed+1013904223>>>0)/4294967296)
- const dust=Array.from({length:1400},()=>[rnd()*tau,.09+rnd()*1.5,rnd(),rnd()**4])
- function layer(size,paint){
-  const c=document.createElement('canvas');c.width=c.height=size
-  const pen=c.getContext('2d')
-  pen.translate(size/2,size/2);pen.scale(size/2,size/2);paint(pen)
-  return c
+ const layer=document.createElement('div')
+ layer.className='eventLens'
+ layer.setAttribute('aria-hidden','true')
+ canvas.after(layer)
+ const sparks=document.createElement('canvas')
+ sparks.className='eventDust';sparks.setAttribute('aria-hidden','true')
+ canvas.after(sparks)
+ const particles=sparks.getContext('2d')
+ let seed=137,paths=[],last=-1
+ const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ function field(time,travel,still){
+  const count=window.lowPower?55:185
+  if(!paths.length){
+   paths=Array.from({length:count},()=>[random()*tau,.08+.63*random(),random(),random()**2])
+  }
+  if(still||Math.abs(time-last)<.032&&travel===0)return
+  last=time
+  particles.clearRect(0,0,w,h)
+  const size=Math.max(w,h)
+  for(const [a,r,o,l] of paths){
+   const z=(o+time*.026+travel*.45)%1,dist=r*size/(1.65-1.48*z)
+   const phi=a+turn*.08+.012*time/(r+.1)
+   const x=Math.cos(phi)*dist,y=Math.sin(phi)*dist
+   const x0=w*.5+x,y0=h*.495+y
+   if(x0<0||x0>w||y0<0||y0>h)continue
+   const flight=(1-travel)*travel*.21+.004*l
+   particles.globalAlpha=(.14+.57*l)*Math.sin(Math.PI*z)
+   particles.strokeStyle=l>.63?'#ffcf9d':'#d4e6ff'
+   particles.lineWidth=.72+l*.8
+   particles.beginPath();particles.moveTo(x0,y0)
+   particles.lineTo(x0+x*flight-y*.001,y0+y*flight+x*.001)
+   particles.stroke()
+  }
  }
- function gradient(c,colors){
-  const g=c.createRadialGradient(0,0,0,0,0,1)
-  for(const [s,k] of colors)g.addColorStop(s,k)
-  c.fillStyle=g;c.fillRect(-1,-1,2,2)
- }
- function bake(){
-  halo=layer(800,c=>gradient(c,[[0,'#00000000'],[.29,'#ff6710dd'],[.34,'#fe541f9e'],[.41,'#fb490046'],[.53,'#e937001a'],[.7,'#c337000a'],[1,'#88240000']]))
-  edge=layer(720,c=>gradient(c,[[0,'#050403'],[.76,'#080503'],[.798,'#1a0a05'],[.805,'#ba3907'],[.81,'#fff7de'],[.813,'#ffc392'],[.82,'#ff691acc'],[.86,'#ff580146'],[.93,'#ff390014'],[1,'#ec290000']]))
-  // Bake radial structure once. Three bands of gas orbit at different angular rates.
-  disc=Array.from({length:3},(_,i)=>layer(i===0?1360:884,c=>{
-   if(!i)gradient(c,[[0,'#ff520000'],[.28,'#ff520003'],[.42,'#ff37001a'],[.49,'#ff55004d'],[.55,'#ff742291'],[.585,'#ffae67cc'],[.603,'#ffe3baff'],[.62,'#ffb87bd9'],[.658,'#ff6f28a3'],[.73,'#f544124c'],[.84,'#db360015'],[1,'#ff490000']])
-   for(let k=0;k<(i?920:530);k++){
-    const d=(rnd()+rnd()+rnd()-1.5)*.18
-    const r=.604+d,phase=tau*rnd(),arc=.018+rnd()**2*1.08
-    c.globalAlpha=(.07+rnd()*.48)*Math.exp(-Math.abs(d)*13)
-    c.strokeStyle=i===0&&k%3===0?'#6e1e0c':d>.04?'#ff773c':k%2?'#ffe0b2':'#ffa557'
-    c.lineWidth=.0005+rnd()**3*.004
-    c.beginPath();c.arc(0,0,r,phase,phase+arc);c.stroke()
-   }
-  }))
- }
- function fit(){
+ const optics={target:layer,cinema:true,intro:true,lens:true,running:true,flow:.46}
+ let lens,w,h,turn=0,pitch=0,grab,drag=0
+ function sky(){
   w=canvas.clientWidth;h=canvas.clientHeight
-  if(!w||!h)return false
-  res=Math.min(devicePixelRatio||1,2,Math.sqrt((window.lowPower?950000:2400000)/(w*h)))
-  canvas.width=Math.round(w*res);canvas.height=Math.round(h*res)
-  return true
+  const d=Math.min(devicePixelRatio||1,2,Math.sqrt(2900000/(w*h)))
+  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
+  ctx.setTransform(d,0,0,d,0,0)
+  sparks.width=w;sparks.height=h;last=-1
+  ctx.fillStyle='#030304';ctx.fillRect(0,0,w,h)
+  const span=Math.max(w,h*1.55)
+  ctx.save();ctx.globalAlpha=.33;ctx.globalCompositeOperation='lighter'
+  ctx.translate(w/2,h*.48);ctx.rotate(-.29)
+  ctx.drawImage(panorama(),-span*.66,-span*.33,span*1.32,span*.66)
+  ctx.restore()
+  let seed=148
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+
+  for(let k=0;k<Math.min(w*h*.002,3600);k++){
+   const x=w*rnd(),y=h*rnd(),heat=rnd(),a=rnd()**6,r=.23+.68*a
+   const hue=heat>.62?'205,222,255':heat>.27?'255,248,232':'255,192,143'
+   if(a>.88){
+    const g=ctx.createRadialGradient(x,y,0,x,y,5*r)
+    g.addColorStop(0,'rgba('+hue+',.20)');g.addColorStop(1,'rgba('+hue+',0)')
+    ctx.fillStyle=g;ctx.fillRect(x-5*r,y-5*r,10*r,10*r)
+   }
+   ctx.fillStyle='rgba('+hue+','+(.15+.62*a)+')'
+   ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill()
+  }
+  const shade=ctx.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,.5*span)
+  shade.addColorStop(0,'#2c130615');shade.addColorStop(.48,'#04040821');shade.addColorStop(1,'#000000c9')
+  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
  }
- function draw(t,p,px,py,still){
-  if((w!==canvas.clientWidth||h!==canvas.clientHeight)&&!fit())return
-  const c=ctx,small=w<736&&h>w
-  const cross=ramp(p,.05,.9),inward=ramp(p,.1,.86)
-  const x=w*.5+px*18*(1-inward),y=h*(small?.462:.521)+py*13-h*(small?-.064:.021)*cross
-  const base=Math.min(w*(small?.163:.115),h*(small?.126:.17))
-  const r=base*(1+.35*cross+(Math.hypot(w,h)/base*.62)*Math.pow(inward,5))
-  c.setTransform(res,0,0,res,0,0)
-  // Once the shadow covers every corner, skip the enlarged off-screen layers.
-  if(r>Math.hypot(Math.max(x,w-x),Math.max(y,h-y))*1.06){
-   c.fillStyle='#070504';c.fillRect(0,0,w,h);return
+ function draw(time,p,px,py,still){
+  if(!canvas.clientWidth||!canvas.clientHeight)return
+  if(w!==canvas.clientWidth||h!==canvas.clientHeight)sky()
+  const phone=w<=735&&h>w,travel=ramp(p,.03,.89)
+  // Leave room for the live text at narrow widths and larger font settings.
+  let scale=Math.min(w*(phone?.079:.046),h*(phone?.042:.052))
+  let y=phone?.473:.495
+  if(phone){
+   const title=document.getElementById('secondTitle'),copy=document.querySelector('#prologue .invitation')
+   const top=title.offsetTop+title.offsetHeight,bottom=copy.offsetTop
+   if(bottom>top){
+    scale=Math.max(5,Math.min(scale,(bottom-top-23)/12))
+    y=(top*.48+bottom*.52)/h
+   }
   }
-  c.fillStyle='#100e0c';c.fillRect(0,0,w,h)
-  c.save();c.translate(x,y)
-  c.fillStyle='#ffe6cf'
-  depth=still?0:t*.003
-  for(let i=0;i<dust.length;i++){
-   const [a,z,b,l]=dust[i],dist=.08+(z+1.7-(depth+cross*.24)%1.7)%1.7
-   const radi=(.06+b*.7)*Math.min(w*1.4,h)/dist
-   if(radi<r||radi>Math.hypot(w,h))continue
-   const s=.4+1.27*l
-   c.globalAlpha=(.06+l*.41)*clamp((1.776-dist)*4)
-   const theta=a+turn*.038+t*.00085/(.1+dist)
-   const u=radi*Math.cos(theta),v=radi*Math.sin(theta)
-   if(cross>.05&&cross<.95&&l>.23){
-    const m=(cross-cross*cross)*.14
-    c.strokeStyle='#ffb77c';c.lineWidth=s*.65
-    c.beginPath();c.moveTo(u,v);c.lineTo(u*(1+m),v*(1+m));c.stroke()
-   }else c.fillRect(u,v,s,s)
-  }
-  c.globalAlpha=1
-  if(!disc)bake()
-  const paint=(tex,r)=>c.drawImage(tex,-r,-r,r*2,r*2)
-  c.globalCompositeOperation='lighter'
-  paint(halo,r*3.12)
-  c.save()
-  c.rotate(-.126+.026*Math.sin(t*.22)+py*.12+cross*.4+turn*.028)
-  c.scale(1,Math.max(.06,Math.sin(.218+.018*Math.sin(t*.31)+pitch+py*.08+cross*.18)))
-  for(let i=0;i<3;i++){
-   c.save();c.rotate(t*(.064+i*.137)+turn*(1+i*.23));c.globalAlpha=i?.64:1
-   paint(disc[i],r*3.27);c.restore()
-  }
-  c.restore()
-  c.globalCompositeOperation='source-over';paint(edge,r/.81)
-  c.restore()
+  // Reuse the full resolution light map while scrolling. Reproject only for
+  // inclination changes, never for small pointer parallax or roll.
+  const magnify=Math.min(9,1+.56*travel+.54*Math.hypot(w,h)/scale*travel**6)
+  const alpha=1-ramp(p,.63,.85)
+  layer.style.opacity=alpha
+  canvas.style.opacity=1-ramp(p,.43,.85)
+  sparks.style.opacity=canvas.style.opacity
+  if(alpha<=0)return
+  field(time,travel,still)
+  const move=still?0:1-travel
+  const shiftX=px*22*move,shiftY=py*16*move
+  canvas.style.transform='scale('+(1.06+travel*.48)+') translate('+(-.45*shiftX)+'px,'+(-.45*shiftY)+'px)'
+  layer.style.transformOrigin='50% '+(100*y)+'%'
+  layer.style.transform='translate('+shiftX+'px,'+(shiftY+h*(.5-y)*travel)+'px) rotate('+(travel*12+turn*2.3+py*2*move)+'deg) scale('+magnify+')'
+  optics.introRadius=scale
+  optics.introY=y
+  lens??=model(optics)
+  lens(time*1000,1,turn,pitch-.035,1,phone)
  }
  canvas.onpointerdown=e=>{
   if(grab)return
@@ -94,9 +118,12 @@ export function approach(canvas){
  }
  canvas.onpointermove=e=>{
   if(e.pointerId!==grab?.id)return
-  turn+=(e.clientX-grab.x)*.007;pitch=Math.min(.88,Math.max(-.14,pitch+(e.clientY-grab.y)*.003))
+  turn+=(e.clientX-grab.x)*.009
+  pitch=Math.min(.97,Math.max(-.094,pitch+(e.clientY-grab.y)*.003))
   grab.x=e.clientX;grab.y=e.clientY;drag++
  }
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(grab?.id===e.pointerId)grab=null}
- return {draw,get revision(){return drag},release(){canvas.width=canvas.height=1;w=h=0;disc=edge=halo=null;grab=null}}
+ return {draw,get revision(){return drag},release(){
+  lens?.dispose();lens=null;sparks.width=sparks.height=canvas.width=canvas.height=1;w=h=0;grab=null
+ }}
 }

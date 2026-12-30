@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
-import {drawBody} from './render.js?v=14'
-import {pulseScene} from './skyLab.js?v=14'
+import {drawBody} from './render.js?v=16'
+import {pulseScene} from './skyLab.js?v=16'
 const $=id=>document.getElementById(id)
 const TAU=Math.PI*2,{sin,cos}=Math
 const path=[
@@ -86,8 +86,8 @@ export function expedition(root,key,visit){
   $('vPrev').disabled=stage===0;$('vNext').disabled=stage===path.length-1
   holder.className=stage===6?'nebula':''
   history.replaceState(null,'','#/expedition/'+stage)
-  if(stage===2)import('./craft.js').then(m=>!dead&&serial===req&&m.model('voyager',{light:.69},holder)).then(f=>{if(!dead&&serial===req)running=f}).catch(()=>{if(!dead&&serial===req)message('Open Inspect spacecraft for the mission model.')})
-  if(stage===7)import('./horizon.js').then(m=>{if(!dead&&serial===req)running=m.model({target:holder,cinema:true,lens:true,running:!reduced,flow:1})})
+  if(stage===2)import('./craft.js?v=16').then(m=>!dead&&serial===req&&m.model('voyager',{light:.69},holder)).then(f=>{if(!dead&&serial===req)running=f}).catch(()=>{if(!dead&&serial===req)message('Open Inspect spacecraft for the mission model.')})
+  if(stage===7)import('./horizon.js?v=16').then(m=>{if(!dead&&serial===req)running=m.model({target:holder,cinema:true,lens:true,running:!reduced,flow:1})})
   if(path[stage][4].startsWith('world:'))$('vAct').dataset.world=path[stage][4].split(':')[1]
   $('vAct').onclick=()=>activity(path[stage][4])
  }

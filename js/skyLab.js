@@ -178,6 +178,13 @@ export function pulseScene(c,w,h,o){
  c.beginPath();c.arc(0,0,unit,0,TAU);c.lineWidth=1.15;c.strokeStyle='#81efffd0';c.stroke()
  if(o.fields)dipole(c,unit,frame,o.phase,true)
  jet(c,unit,side,Z,o.phase)
+ // Light from the two caps follows the projected magnetic axis.
+ if(!window.lowPower){
+  const cap=side*Z[2]
+  c.globalAlpha=.22+.36*cap
+  halo(c,unit*side*Z[0],unit*side*Z[1],unit*.87,[[0,'#f7fcff'],[.17,'#73ceff9b'],[.38,'#477dff4a'],[1,'#3742ff00']])
+  c.globalAlpha=1
+ }
  const peak=signal(o.phase,o)
  if(peak>.003){
   const x=unit*side*Z[0],y=unit*side*Z[1]

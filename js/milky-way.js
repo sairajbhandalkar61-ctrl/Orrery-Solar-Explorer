@@ -1,7 +1,7 @@
 import {icon} from './icons.js'
 import {normal,indexCatalog,findSystems,fromTAP,tapURL} from './exoplanets.js'
 import {galacticView} from './galactic-view.js'
-import {starColor,planetColors} from './planet-art.js'
+import {starColor,planetColors} from './planet-art.js?v=16'
 
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pretty=(n,d=2)=>n.toLocaleString('en-US',{maximumFractionDigits:d})

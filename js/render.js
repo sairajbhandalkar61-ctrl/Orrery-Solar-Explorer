@@ -1,8 +1,11 @@
+import {panorama} from './radiance.js'
+import {relief} from './finish-map.js'
 import {solarWell,routeSketch,meridians,moonArc,polarLight,jovianMoons} from './features/solar-art.js'
-import {gpuGlobe} from './surface.js?v=14'
+import {gpuGlobe} from './surface.js?v=16'
 import {worldIds,days,satellites,groups} from './catalog.js'
 import {bodies} from './data.js'
 let phaseLight=.79
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 import {elementsAt,pos,refine} from './orbits.js'
 export {spanAU,solarDistance,planetPath} from './orbits.js'
 const PI=Math.PI, TAU=PI*2, RAD=PI/180,cos=Math.cos,sin=Math.sin,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -87,6 +90,13 @@ function shade(i,g,angle,lat,lx,ly,lz,studio){
   }
  }
  let phase=((angle/TAU+.5)%1+1)%1
+ const invH=1/Math.sqrt(Math.max(.0001,2+2*lz))
+ const gas=i===2||i>=5&&i<=8
+ const map=i!==0&&n>150?relief(textures[i],i):null
+ const scale=map?map.width/w:0
+ const delta=Math.abs(angle-g.spin)
+ const blur=map&&!window.lowPower&&!reduced&&delta>.018&&delta<.68?Math.min(Math.round(w*.0024),Math.round(delta*w*.016)):0
+ g.spin=angle;g.blurred=!!blur
  for(let j=0,p=0;j<arr.length;j+=5,p+=4){
   let z=arr[j+2];if(!z)continue
   let x=arr[j],y=arr[j+1],u=arr[j+3],v=arr[j+4]
@@ -98,27 +108,54 @@ function shade(i,g,angle,lat,lx,ly,lz,studio){
    D[p]=Math.min(255,201+fire*.28);D[p+1]=(fire-126)*1.27+75+edge*46;D[p+2]=Math.max(0,(fire-186)*1.37+edge*48)
    continue
   }
-  let light=clamp((x*lx+y*ly+z*lz+.035)*.99,0,1)
-  let edge=1-z,amp=.19+.92*Math.sqrt(light),rim=edge*edge*edge*(.14+.86*light)
-  if(studio){
-   amp=.055+1.11*Math.sqrt(light)
-   if(i===6){
+  // The map, comparison view, gallery and low-power path share this
+  // soft terminator and a two-material approximation of the globe shader.
+  let nl=x*lx+y*ly+z*lz,ao=1,wet=0
+  if(map){
+   const j=4*((ty*scale|0)*map.width+(tx*scale|0)),mat=map.data
+   const sx=(mat[j]-128)/128,sy=(mat[j+1]-128)/128
+   nl+=((lx-nl*x)*sx+(ly-nl*y)*sy)*z
+   ao=mat[j+3]/255
+   if(i===3)wet=clamp((200-mat[j+2])/126,0,1)
+   if(blur){
+    const left=4*(ty*w+(tx-blur+w)%w),right=4*(ty*w+(tx+blur)%w)
+    r=.56*r+.22*(t[left]+t[right]);gr=.56*gr+.22*(t[left+1]+t[right+1]);b=.56*b+.22*(t[left+2]+t[right+2])
+   }
+  }
+  const light=Math.max(0,nl)
+  const diffuse=.5*(nl+Math.sqrt(nl*nl+.0049))
+  const edge=1-z,nh=clamp((nl+z)*invH,0,1)
+  let amp=Math.sqrt((studio?.006:.024)*ao+diffuse*1.12)*(.65+.35*ao)
+  const rim=edge*edge*edge*(.14+.86*light)
+  let spec=nh*nh
+  spec*=spec;spec*=spec;spec*=light*(gas?13:4)
+  if(i===3){
+   if(!map)wet=clamp((b-r-8)/33,0,1)*clamp((170-r)/100,0,1)
+   const denom=1-.9958*nh*nh
+   const glint=wet*light*Math.min(192,.036/(denom*denom))
+   spec+=glint+wet*rim*45
+  }
+  if(i===6){
     // Trace the direction to the Sun to cast the rings onto the cloud tops.
     const plane=y*ct+z*st,den=ly*ct+lz*st
     const dist=-plane/den
-    if(dist>0){
+    if(dist>0&&Math.abs(den)>.001){
      const rho=(x+lx*dist)**2+(y+ly*dist)**2+(z+lz*dist)**2
-     if(rho>1.54&&rho<5.37)amp*=rho>3.96&&rho<4.24?.97:rho<2.25?.81:.44
+     const mask=clamp((rho-1.48)*9,0,1)*clamp((5.49-rho)*6,0,1)
+     const gap=clamp((.18-Math.abs(rho-4.1))*10,0,1)
+     const strength=mask*(1-gap)*(.15+.37*clamp((rho-2.15)*6,0,1))
+     amp*=1-strength;spec*=1-strength
     }
-   }
   }
-  if(i===3){D[p]=r*amp+52*rim;D[p+1]=gr*amp+148*rim+8*light;D[p+2]=b*amp+275*rim+30*light}
+  const fill=(.085+.915*light)*(1-y)*3
+  if(i===3){D[p]=r*amp+52*rim+spec;D[p+1]=gr*amp+148*rim+8*light+spec;D[p+2]=b*amp+275*rim+30*light+spec+fill}
   else{
    if(i===8){r*=.51;gr*=.74;b*=1.21}
    if(i===7){r*=.93;gr*=1.18;b*=1.23}
    if(i===2){gr*=.88;b*=.68}
    if(i===5){r=(r-140)*1.18+140;gr=(gr-140)*1.18+140;b=(b-140)*1.18+140}
-   D[p]=r*amp+80*rim;D[p+1]=gr*amp+82*rim;D[p+2]=b*amp+86*rim
+   const haze=(gas?78:27)*rim+spec
+   D[p]=r*amp+haze;D[p+1]=gr*amp+haze+fill*.5;D[p+2]=b*amp+haze+fill
   }
  }
  ctx.putImageData(img,0,0)
@@ -180,8 +217,8 @@ function globe(ctx,i,x,y,r,lx,ly,time,inspect=false,spin=0,lat=0,thumb=false,stu
   let a=spin+initialLongitude(i)
   let azimuth=studio?-2.72:inspect||thumb?-.78:Math.atan2(ly,lx),lz=studio?.37:thumb?.64:inspect?phaseLight:.63
   if(i===0)azimuth=0
-  let key=[Math.round(a*n*.45),Math.round(lat*n*.45),Math.round(azimuth*100),lz].join(':')
-  if(key!==g.key){
+  let key=[Math.round(a*n*.45),Math.round(lat*n*.45),Math.round(azimuth*100),lz,studio].join(':')
+  if(key!==g.key||g.blurred){
    let d=Math.sqrt(1-lz*lz)
    shade(i,g,a,i===6?lat-.35:lat,cos(azimuth-angle)*d,sin(azimuth-angle)*d,lz,studio);g.key=key
   }
@@ -256,6 +293,13 @@ function sky(ctx,w,h,ang,el,show){
    for(let i=-1;i<=1;i++)if(Math.abs(i+q)<.5+Math.hypot(w,h)*.58/s)ctx.drawImage(starfield,(i-.5+q)*s,-s*.25,s,s*.5)
    ctx.restore()
   }
+  ctx.restore()
+ }
+ if(!window.lowPower){
+  ctx.save();ctx.globalAlpha=.14;ctx.globalCompositeOperation='lighter'
+  const offset=raw/TAU-Math.floor(raw/TAU)
+  const span=Math.max(2*h,w)*1.32
+  for(const x of [offset-1,offset])ctx.drawImage(panorama(),x*span,h*.5-span*.25,span,span*.5)
   ctx.restore()
  }
  // Bake the fine star layer once, then tile it in camera space.
@@ -407,7 +451,7 @@ export function renderer(state,choose){
    for(const tag of labels)if(!tag.hidden)tag.hidden=true
    const day=(state.date-946728000000)/86400000
    const angle=spin+(state.syncSpin?(day-9997)/days[i]%1*TAU:0)
-   const gpu=detail(ctx,i,textures[i],x,y,r,angle+initialLongitude(i),latitude,obliquity[i],phaseLight,state.flags,elapsed)
+   const gpu=detail(ctx,i,textures[i],x,y,r,angle+initialLongitude(i),latitude,obliquity[i],phaseLight,{...state.flags,reduced},elapsed)
    if(!gpu)globe(ctx,i,x,y,r,1,-1,elapsed*1000,true,angle,latitude)
    const mode=gpu?'webgl':'canvas'
    if(canvas.dataset.renderer!==mode)canvas.dataset.renderer=mode

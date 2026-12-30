@@ -2,7 +2,7 @@ import {project} from './project.js'
 import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
-import {signal,pulseScene} from './skyLab.js?v=14'
+import {signal,pulseScene} from './skyLab.js?v=16'
 import {encounter,encounterEvents,phaseName} from './encounter.js'
 const pages=['milky-way','universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
 const titles=['Milky Way','Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']

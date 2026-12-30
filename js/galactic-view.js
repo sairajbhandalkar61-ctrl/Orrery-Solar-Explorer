@@ -1,5 +1,5 @@
 import {projection,makeDisk} from './stellar-disk.js'
-import {sprite} from './planet-art.js'
+import {sprite} from './planet-art.js?v=16'
 import {locationOnOrbit} from './exoplanets.js'
 const TAU=2*Math.PI
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max))

@@ -10,11 +10,11 @@
   setTimeout(()=>document.documentElement.classList.remove('arriving'),15000)
  }
 </script>
-<link rel="modulepreload" href="js/app.js?v=14">
-<link rel="modulepreload" href="js/studio.js?v=14">
-<link rel="modulepreload" href="js/render.js?v=14">
-<link rel="modulepreload" href="js/science.js?v=14">
-<link rel="modulepreload" href="js/core.js?v=14">
+<link rel="modulepreload" href="js/app.js?v=16">
+<link rel="modulepreload" href="js/studio.js?v=16">
+<link rel="modulepreload" href="js/render.js?v=16">
+<link rel="modulepreload" href="js/science.js?v=16">
+<link rel="modulepreload" href="js/core.js?v=16">
 <title>Orrery · An interactive atlas of the universe</title>
 <meta name="description" content="Explore the solar system in 3D. Travel in time, orbit planets, inspect spacecraft, search confirmed exoplanets across the Milky Way and discover the universe through telescope observations.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
@@ -24,11 +24,11 @@
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="science.css">
 <link rel="preload" as="font" href="assets/geist.woff" type="font/woff" crossorigin>
-<link rel="stylesheet" href="atlas.css?v=14">
+<link rel="stylesheet" href="atlas.css?v=16">
 <link rel="stylesheet" href="modes.css">
 <link rel="stylesheet" href="observe.css">
-<link rel="stylesheet" href="milky-way.css?v=14">
-<link rel="stylesheet" href="studio.css?v=14">
+<link rel="stylesheet" href="milky-way.css?v=16">
+<link rel="stylesheet" href="studio.css?v=16">
 <link rel="preload" as="font" href="assets/inter.woff" type="font/woff" crossorigin>
 </head>
 <body>
@@ -177,7 +177,7 @@
  </div>
  <section id="descent">
   <div class="cosmos">
-   <canvas id="eventSky" aria-label="Illustrative black hole. Drag horizontally to turn the disk or scroll to approach the horizon."></canvas>
+   <canvas id="eventSky" aria-label="Schwarzschild black hole simulation. Drag horizontally to turn the disk or scroll to approach the horizon."></canvas>
    <div id="prologue">
     <h1 id="openingTitle" tabindex="-1" autofocus>Every world.</h1>
     <div id="secondTitle" aria-hidden="true">One universe.</div>
@@ -187,11 +187,11 @@
     </div>
     <button id="scrollNext"><span>↓</span> Scroll to the horizon</button>
    </div>
-   <div id="ruler" aria-hidden="true"><div id="marker"><span>Camera radius</span><b>r = <span id="radiusNow">20.00</span> r<sub>s</sub></b></div></div>
+   <div id="ruler" aria-hidden="true"><div id="marker"><span>Illustrated radius</span><b>r = <span id="radiusNow">20.00</span> r<sub>s</sub></b></div></div>
    <div id="threshold" inert>
     <span class="eyeline">01 / Event horizon</span>
     <h2>Where even light<br>cannot escape.</h2>
-    <p>At the event horizon, every path forward leads inward. The orange glow comes from hot gas still outside that boundary.</p>
+    <p>At the event horizon, every path forward leads inward. The glow comes from orbiting gas. Gravity bends light from the far side into the arc above the shadow.</p>
     <button data-open="14" class="primary">Enter black hole view <span class="lean">↗</span></button>
    </div>
   </div>
@@ -253,6 +253,6 @@
   <div class="lettermark" aria-hidden="true">Orrery</div>
  </div>
 </dialog>
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>

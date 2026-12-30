@@ -1,4 +1,4 @@
-import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js'
+import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js?v=16'
 export {projection}
 const TAU=Math.PI*2
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

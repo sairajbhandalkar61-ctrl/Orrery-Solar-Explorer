@@ -67,7 +67,10 @@ export function sprite(body,star=false){
    const g=out.createRadialGradient(-r*.72,0,.02*r,-r*.84,0,r*1.85)
    for(const [p,c] of [[0,'#fffad830'],[.24,'#fff4db05'],[.44,'#09090c24'],[.62,'#030309c0'],[1,'#010207f5']])g.addColorStop(p,c)
    out.fillStyle=g;out.fillRect(-r,-r,2*r,2*r)
-   gradient(out,0,0,r,[[0,'#ffffff00'],[.9,'#bef3ff00'],[1,'#e6faff6e']])
+   // Soft fill from the unlit hemisphere. These catalog worlds have no
+   // measured surface maps, so give them a diffuse, illustrative sheen.
+   gradient(out,-.48*r,-.08*r,r*.72,[[0,gas?'#fff5cf34':'#fff2ce1a'],[.52,'#ffe8d10d'],[1,'#ffe6d000']])
+   gradient(out,0,0,r,[[0,'#ffffff00'],[.83,'#bef3ff00'],[.96,'#bfdcff17'],[1,'#e6faff64']])
   }else gradient(out,0,0,r,[[0,'#ffda8a0c'],[.93,'#ffffd209'],[1,'#ffffbeb8']])
   out.restore()
  }

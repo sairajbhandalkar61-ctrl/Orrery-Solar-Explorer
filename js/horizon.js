@@ -1,6 +1,6 @@
-import {tables,TAU,framing} from './disk.js'
-import {gpu} from './disk-gl.js'
-import {cpu} from './disk-canvas.js'
+import {tables,TAU,framing} from './disk.js?v=16'
+import {gpu} from './disk-gl.js?v=16'
+import {cpu} from './disk-canvas.js?v=16'
 
 // The azimuth and density are evaluated at the display time, independent
 // of refresh rate. Switching flow speeds never jumps back to orbital zero.
@@ -38,10 +38,10 @@ export function model(settings){
   // A full azimuth sweep climbs above the plane, then returns to grazing incidence.
   const sweep=(1-Math.cos(orbit))*.5
   const tilt=Math.min(1.56,Math.max(.014,Math.abs(.151+lat+sweep*1.17)))
-  const roll=.095+.16*Math.sin(orbit)
-  const {cx,cy,rad}=framing(W,H,box,settings.cinema,mob,zoom,settings.approach||0)
+  const roll=(settings.intro?.124:.095)+.16*Math.sin(orbit)
+  const {cx,cy,rad}=settings.intro?{cx:W/2,cy:H*settings.introY,rad:settings.introRadius}:framing(W,H,box,settings.cinema,mob,zoom,settings.approach||0)
   const room=settings.cinema||!box?H*.86:box.height*.9
-  const radius=rad/Math.max(1,Math.sin(tilt)*rad*25/room/zoom/(1+1.9*(settings.approach||0)**2))
+  const radius=settings.intro?rad:rad/Math.max(1,Math.sin(tilt)*rad*25/room/zoom/(1+1.9*(settings.approach||0)**2))
   if(Math.abs(tiltBefore-tilt)>.001||Math.abs(zoomBefore-rad)>.06)movingUntil=time+130
   tiltBefore=tilt;zoomBefore=rad
   const moving=movingUntil>time
@@ -54,7 +54,7 @@ export function model(settings){
   const bottom=settings.cinema||!box?H:Math.min(H,Math.ceil(cy+box.height*.54))
   const cw=Math.max(1,right-left),ch=Math.max(1,bottom-top)
   const budget=hardware?(low?800000:high?4800000:2520000):(low?380000:high?1500000:920000)
-  const drag=moving?(hardware?.72:.42):1
+  const drag=moving&&!settings.intro?(hardware?.72:.42):1
   const dpr=Math.min(Math.max(high?1.5:hardware&&!moving&&!low?1.32:1,devicePixelRatio),low?1.25:high?3:2.5,
    Math.sqrt(budget*drag/(cw*ch)),4096/cw,4096/ch)
   const w=Math.max(2,Math.round(cw*dpr)),h=Math.max(2,Math.round(ch*dpr))
@@ -64,8 +64,8 @@ export function model(settings){
    if(lastLabels!==settings.labels){settings.onFrame?.(cx,cy,radius,tilt);lastLabels=settings.labels}
    return
   }
-  if(fixed&&lastSpin===spin&&low&&time-drawn<31)return
-  if(!hardware&&moving&&time-drawn<33&&lastAlpha===1&&settings.running&&drawn>=0&&prev)return
+  if(fixed&&lastSpin===spin&&(low||!hardware)&&time-drawn<31)return
+  if(!hardware&&moving&&time>drawn&&time-drawn<33&&lastAlpha===1&&settings.running&&drawn>=0&&prev)return
   if(!fixed){
    const params={w,h,x:(cx-left)*dpr,y:(cy-top)*dpr,pixel:radius*dpr,tilt,roll,bent:settings.lens}
    try{engine.prepare(params)}catch(error){

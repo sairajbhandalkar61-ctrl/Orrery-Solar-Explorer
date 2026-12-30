@@ -38,7 +38,7 @@ const learn=[
  ]]
 const questions=[
  ['How do I explore in 360°?','Drag across a model to turn it. In its full view, use two fingers or a mouse wheel to zoom. Use the 360° control for automatic rotation where available. Select the target icon to return to the original view.'],
- ['What does the moving scale mean?','The opening shows an illustrated camera approaching a black hole. One Schwarzschild radius (rₛ) marks the horizon of a nonrotating black hole. The scale follows your scroll. It does not measure a real journey or elapsed time.'],
+ ['What does the moving scale mean?','The opening uses simulated light paths around a nonrotating black hole. The dark center is its shadow. The brighter side shows gas moving toward you. One Schwarzschild radius (rₛ) marks the horizon of a nonrotating black hole. The scale illustrates the approach as you scroll. It does not measure a real journey or elapsed time.'],
  ['Are planet sizes and distances accurate?','The overview enlarges planets and compresses the spaces between them. Choose the scale control on the map to compare distances. Each planet’s details give its measured diameter and orbital period.'],
  ['Which pictures are observations?','The image library gives the instrument, subject, source and credit for each observation. Some images assign visible colors to infrared or X-ray wavelengths. The rotating galaxies, pulsar and black hole are illustrations.'],
  ['Where are the exoplanets from?','The atlas includes 6,298 entries for 4,716 host names in a July 2026 snapshot of the NASA Exoplanet Archive. A catalog is a record of detections. It cannot show every planet in the Milky Way.'],

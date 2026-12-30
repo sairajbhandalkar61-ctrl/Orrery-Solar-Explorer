@@ -61,14 +61,14 @@ function gas(){
    const angle=i*TAU/width+7*Math.log1p(2*z)
    const x=Math.cos(angle),y=Math.sin(angle)
    const cloud=noise(33+1.8*x,38+y*1.8+j*.017)
-   const r=j+4*cloud+2*noise(12+x*3,12+y*3+j*.046)
+   const r=j+6*cloud+2.4*noise(12+x*3,12+y*3+j*.046)+1.5*noise(19+x*13,11+y*13+j*.091)
    const broad=noise(x*3+40,y*3+52+r*.064)
    const line=noise(71+6*x,48+y*6+r*.36)
    const detail=noise(64+x*19,80+y*19+r*.95)
-   const turbulence=cloud*.28+broad*.245+ring*.155+line*.21+detail*.11
+   const turbulence=cloud*.244+broad*.238+ring*.108+line*.247+detail*.163
    const filament=Math.sin(r*1.45+3*angle+3*broad)
    const arc=Math.max(0,Math.cos(2*angle+z*2.1))**6
-   field[j*width+i]=Math.round(255*clamp(.435+1.49*(turbulence-.5)+.048*filament+.245*arc+.028*(random()-.5)))
+   field[j*width+i]=Math.round(255*clamp(.435+1.72*(turbulence-.5)+.058*filament+.203*arc+.028*(random()-.5)))
   }
  }
  return field

@@ -31,7 +31,12 @@ export function software(){
    else v.set(0,0,1)
    const side=v.z<0?-1:1
    let light=side*(.48*v.x+.59*v.y+.64*v.z)
-   verts[j+3]=.39+Math.max(0,light)*.89+.31*Math.max(0,-side*v.x)+Math.pow(Math.max(0,side*v.z),28)*part.metalness*.21
+   const rough=part.roughness??.7,metal=part.metalness??0
+   const strip=side*(-.33*v.x+.16*v.y+.93*v.z)
+   const glint=Math.max(0,strip)**(7+(1-rough)*66)
+   const rim=1-Math.abs(v.z)
+   verts[j+3]=.24+.1*(1+v.y*side)+.87*Math.max(0,light)+.25*Math.max(0,-side*v.x)+
+    glint*(.08+1.26*metal+.37*(1-rough))+rim*rim*(.09+metal*.3)
    if(map&&uv){verts[j+4]=uv.getX(i)*map.width;verts[j+5]=uv.getY(i)*map.height}
   }
   let n=indices?indices.length:pos.count,pixels=image.data
@@ -73,9 +78,9 @@ export function software(){
    image=ctx.createImageData(w,h);depth=new Float32Array(w*h)
   }
   redraw=true
- },render(scene,camera){
+ },render(scene,camera,platform,motion){
   let now=performance.now()
-  let key=scene.children[0].rotation.toArray().join(',')+camera.position.z
+  let key=scene.children[0].rotation.toArray().join(',')+camera.position.z+':'+platform+':'+motion
   if(!redraw&&(last===key))return
   then=now;last=key;redraw=false
   depth.fill(1);image.data.fill(0)
@@ -83,5 +88,24 @@ export function software(){
   const pv=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   scene.traverseVisible(mesh=>{if(mesh.isMesh)draw(mesh,pv)})
   ctx.putImageData(image,0,0)
+  if(motion){
+   ctx.save();ctx.globalAlpha=.19
+   ctx.drawImage(canvas,w*motion*.52,0)
+   ctx.drawImage(canvas,-w*motion*.52,0);ctx.restore()
+  }
+  if(platform&&!window.lowPower){
+   // Software preview uses a screen-space reflection at the foot of the model.
+   let edge=w*h-1
+   while(edge>=0&&depth[edge]===1)edge--
+   if(edge<0)return
+   const y=Math.floor(edge/w)+Math.ceil(.015*h)
+   if(y>=h)return
+   ctx.save();ctx.translate(0,2*y);ctx.scale(1,-1)
+   ctx.beginPath();ctx.rect(0,0,w,y);ctx.clip()
+   ctx.globalAlpha=.28;ctx.filter='blur(1.2px)';ctx.drawImage(canvas,0,0);ctx.restore()
+   const shade=ctx.createLinearGradient(0,y,0,h)
+   shade.addColorStop(0,'#11131a12');shade.addColorStop(1,'#050509f0')
+   ctx.fillStyle=shade;ctx.fillRect(0,y,w,h-y)
+  }
  }}
 }

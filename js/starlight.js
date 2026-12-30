@@ -62,7 +62,7 @@ function gpu(canvas){
  void main(){
   vec2 p=gl_PointCoord-.5;
   float r=dot(p,p)*(25.+halo*56.);
-  float weight=exp(-1.37*r)+halo*.099*exp(-.17*r);
+  float weight=exp(-1.37*r)+halo*(.121*exp(-.205*r)+.019*exp(-.067*r));
   color=vec4(col*weight,1.);
  }`)
  gl.linkProgram(program)
@@ -102,7 +102,7 @@ function gpu(canvas){
 // Both paths integrate the same radial brightness profile. A lookup table keeps
 // exponential functions out of the software renderer's pixel loop.
 const kernel=Float32Array.from({length:4096},(_,i)=>Math.exp(-1.37*i/128))
-const halo=Float32Array.from(kernel,(v,i)=>v+.099*Math.exp(-.17*i/128))
+const halo=Float32Array.from(kernel,(v,i)=>v+.121*Math.exp(-.205*i/128)+.019*Math.exp(-.067*i/128))
 function software(canvas){
  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true})
  let img,clear

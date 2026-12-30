@@ -137,3 +137,15 @@ Run `git diff --name-status 26dfc8d HEAD` from a Git checkout for exact paths. T
 **Screenshots** · `docs/desktop.webp`, `docs/phone.webp`
 
 **Tests** · `tests/browser.cjs`, `tests/eclipse.mjs`, `tests/horizon.mjs`, `tests/lint.cjs`, `tests/measure.cjs`, `tests/missions.mjs`, `tests/noaa.mjs`, `tests/nova.mjs`, `tests/physics.mjs`, `tests/render.cjs`
+
+## Lighting and motion
+
+The opening and the interactive black hole share a lookup table of Schwarzschild light paths. The thin disk spans 3 to 13 Schwarzschild radii. The renderer samples up to three crossings and compresses the frequency shift into visible brightness. The advancing camera is an illustrated zoom. The emission colors, turbulent density, faint ring and dust are visual approximations. See [NASA’s visualization notes](https://svs.gsfc.nasa.gov/13326/).
+
+The globe renderer uses a GGX highlight, Fresnel reflectance and a soft day/night transition. It estimates water from the Earth day map. Small-scale slopes, roughness and occlusion come from local texture contrast and seeded grain. These maps are artistic and cannot measure elevation, ocean coverage or surface composition.
+
+The fleet uses a generated floating-point panorama, filtered environment lighting and shadow maps. A mirrored pass gives the gallery a reflective floor. On software renderers the gallery uses a screen-space reflection and simpler lighting. Bloom is calculated separately from page text. Color grading and motion effects apply to simulations. Source photographs and research data retain their original values.
+
+Battery Saver reduces the resolution and skips costly reflection and bloom passes. Reduced-motion settings disable automatic playback at launch and turn off drag blur. Use the High setting for larger render buffers and sharper shadows on capable hardware. Frame rate varies with the display and GPU.
+
+Run `node tests/lighting.mjs` to check map channels, HDR range and material assignment. Run `node tests/horizon.mjs` and `node tests/worlds.mjs` to check projection, controls and software fallback.
