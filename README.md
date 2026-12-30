@@ -24,6 +24,10 @@ Open [Milky Way 360°](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/mil
 
 In [Galaxy collision](https://orrery-sairaj.honestprimrose33.chatgpt.site/#/galaxy-collision/view), choose Controls to compare a bound encounter, a flyby and reversed disk spin. First pass and Second pass use local minima of sampled centre separation. Tidal tails pauses at the first rebound. To study projection, stop at a milestone and tap 360° to circle that instant. Use Colour by original disk to identify stars from each galaxy. The [Hubble observation of the Antennae](https://esahubble.org/images/heic0615a/) is available for visual comparison.
 
+Use **Mirror** in either immersive view for a rippled floor. The normal view keeps the sky black. Colour by original disk hides the dust and shows the two tracer populations separately.
+
+The light model uses spiral noise, a stellar bar, clumps of blue stars and red emission regions. Dust height gradients, roughness, occlusion, shadowing and a GGX scattering approximation are baked into the two local light maps. Run `node scripts/bake-spirals.mjs` with ImageMagick installed to regenerate the caches. A worker can build the maps if a texture is unavailable. Camera motion, a procedural HDR sky, a short motion blur on fast turns and stellar bloom are rendered at runtime. The optional mirror is a stylized planar reflection. Neither the dust patterns nor the light bursts at close approaches measure gas or star formation. The bridges and tails use the projected density of the simulated particles.
+
 The worker integrates 24,000 massless tracers in the softened fields of two cores with relative masses 1 and 0.72. Drift–kick–drift uses a time step of 0.013 in model units. Bound modes include simplified drag on the cores. The model omits gas dynamics, stellar feedback and tracer self-gravity. This educational encounter has no fitted target galaxy or real-world date. Run `node tests/galaxies.mjs` to check rotations, orbital radii, conservation of the barycentre, phase detection and numerical sensitivity of the first pass.
 
 ## Observe

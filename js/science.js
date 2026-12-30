@@ -3,7 +3,7 @@ import {icon} from './icons.js'
 import {urls} from './links.js'
 import {obs} from './observations.js'
 import {signal,pulseScene} from './skyLab.js?v=16'
-import {encounter,encounterEvents,phaseName} from './encounter.js'
+import {encounter,encounterEvents,phaseName} from './encounter.js?v=17'
 const pages=['milky-way','universe','expedition','pulsar','galaxy-collision','observations','research','discover','originals']
 const titles=['Milky Way','Universe map','Expedition','Pulsar','Galaxy collision','Images','Research','Discover','Original sites']
 const symbols=['orbit','compass','route','spin','orbit','image','book','compass','solar']
@@ -49,7 +49,7 @@ export function scienceRoom(close,show,home){
   const body=$('scContent')
   if(id==='milky-way'){
    body.textContent='Opening the Milky Way…'
-   import('./milky-way.js').then(m=>{
+   import('./milky-way.js?v=17').then(m=>{
     if(body.isConnected)dispose=m.milkyWay(body,key,()=>{quit();home()})
    }).catch(()=>{if(body.isConnected)body.textContent='Could not open the Milky Way. Go back and retry.'})
   }
@@ -92,7 +92,7 @@ export function scienceRoom(close,show,home){
 }
 
 function scene(root,pulse,key){
- const o={phase:pulse?.18:0,tilt:48,view:pulse?61:26,zoom:1,yaw:pulse?0:-.26,speed:1,fields:true,origin:false}
+ const o={phase:pulse?.18:0,tilt:48,view:pulse?61:15,zoom:1,yaw:pulse?0:.035,speed:1,fields:true,origin:false}
  let active=!reduced,max=!!window.maxDetail,data=null,worker=null,raf=0,dirty=true,scale=1,detail=1,viewWide=false
  let orbit=!pulse&&!reduced,events
  function setOrbit(value){
@@ -103,7 +103,7 @@ function scene(root,pulse,key){
  const overview=pulse?'A spinning neutron star sweeps beams across the sky. When a beam points toward us, we receive a pulse.':'Gravity pulls more strongly on the near side of each galaxy. This difference stretches the disks into tails of stars.'
  root.innerHTML='<div class="scModel"><div id="scStage"><canvas id="scView" tabindex="0" aria-label="'+legend+'. Drag to rotate, pinch or scroll to zoom."></canvas>'+
  '<div class="scHeads"><span class="kicker">'+(pulse?'Slow motion':'24,000 tracers')+'</span><strong id="scStatus"></strong></div>'+
- '<div class="pairTop">'+(pulse?'<button data-world="14">'+icon('orbit')+'Black hole</button><span class="pulseTitle">Pulsar</span>':'<button data-sc="milky-way/view">'+icon('orbit')+'Milky Way</button>')+'<button id="scLeave">'+icon('shrink')+'Controls</button></div>'+
+ '<div class="pairTop">'+(pulse?'<button data-world="14">'+icon('orbit')+'Black hole</button><span class="pulseTitle">Pulsar</span>':'<button data-sc="milky-way/view">'+icon('orbit')+'Milky Way</button><button id="scMirror" title="Toggle a reflective floor under the galaxies" aria-pressed="false">Mirror</button>')+'<button id="scLeave">'+icon('shrink')+'Controls</button></div>'+
  '<div class="scQuality"><span id="scFPS"></span><button id="scRes" title="Switch between adaptive and maximum resolution">Auto</button></div>'+
  '<div class="scZoom glass"><button id="scOrbit" aria-pressed="false" title="Orbit camera" aria-label="Orbit camera">360°</button>'+cmd('scPlus','Zoom in','plus')+cmd('scMinus','Zoom out','minus')+cmd('scReset','Reset view','target')+cmd('scWide','Toggle immersive view','expand')+'</div>'+
  '<div id="scLoader" '+(pulse?'hidden':'')+'>Computing stellar paths…</div>'+
@@ -112,12 +112,12 @@ function scene(root,pulse,key){
  (pulse?'<div class="scGraph"><div>Simulated signal <b id="scLevel"></b></div><canvas id="scSignal" width="690" height="130"></canvas><small>One rotation · relative intensity</small></div>'+range('scTilt','Magnetic tilt',0,90,o.tilt):
  '<label class="scChoice">Encounter<select aria-label="Encounter" id="scMode"><option value="capture">Bound pair</option><option value="flyby">Fast flyby</option><option value="retro">Reversed spin</option></select></label><div id="scSeparation"></div><div class="pairMoments"><button id="scPass" disabled>First pass</button><button id="scTails" disabled>Tidal tails</button><button id="scLast" disabled>Second pass</button></div>')+
  range('scAngle','Viewing angle',0,pulse?180:360,o.view)+
- (pulse?'<div class="pairAngles"><button id="scBeam">Beam on</button><button id="scEdge">Side view</button><button id="scCinema">'+icon('expand')+'Immersive</button></div><label class="scField"><input id="scLines" type="checkbox" checked>Magnetic field lines</label>':'<div class="pairAngles"><button id="scFace">Face-on</button><button id="scEdge">Edge-on</button><button id="scCinema">'+icon('expand')+'Immersive</button></div><label class="scField"><input type="checkbox" id="scOrigin">Colour by original disk</label><div class="scKeys" id="scKey" hidden><i></i>Disk A<i></i>Disk B</div>')+
+ (pulse?'<div class="pairAngles"><button id="scBeam">Beam on</button><button id="scEdge">Side view</button><button id="scCinema">'+icon('expand')+'Immersive</button></div><label class="scField"><input id="scLines" type="checkbox" checked>Magnetic field lines</label>':'<div class="pairAngles"><button id="scFace">Face-on</button><button id="scEdge">Edge-on</button><button id="scCinema">'+icon('expand')+'Immersive</button></div><label class="scField"><input type="checkbox" id="scOrigin">Colour by original disk</label><label class="scField"><input type="checkbox" id="scReflect">Reflective floor</label><div class="scKeys" id="scKey" hidden><i></i>Disk A<i></i>Disk B</div>')+
  '<p class="scNote">Drag to rotate · Scroll or pinch to zoom'+(pulse?'. Tap 360° to orbit the star. Tap Beam on to pause with a magnetic pole facing you.':'. Pause and tap 360° to orbit a frozen moment.')+'</p>'+
  (pulse?go('research/J0534+2200','Explore Fermi pulse data'):'<h3>Compare a Hubble image</h3>'+mini('antennae'))+
  '<details><summary>How it works</summary>'+ (pulse?
  '<h3>From a star to a pulsar</h3><p>When the core of a massive star collapses, protons and electrons can combine into neutrons. A supernova can leave a city-sized remnant with more mass than the Sun. As the core shrinks, conservation of angular momentum speeds up its rotation.</p><h3>Where does the energy come from?</h3><p>The rotating magnetic field accelerates charged particles. Radiation and outflow carry energy away, gradually slowing many pulsars. Some old neutron stars spin faster as they collect matter from a companion.</p><h3>Try looking along the spin axis</h3><p>Set the viewing angle to 0°. The signal stays constant. Set both angles to 90° to see a pulse from each magnetic pole. The dashed line marks the spin axis. Beam widths, surface colours and particle paths are illustrative. Each rotation takes six seconds at 1× here. The Crab takes about 33 milliseconds and Vela about 89 milliseconds.</p><h3>Inside the model</h3><p>For tilt α, viewing angle ζ and phase φ in radians, the beam direction obeys cos θ = cos α cos ζ + sin α sin ζ cos φ. We draw a smooth two-pole signal exp[(|cos θ| − 1) / 0.055]. The field is an ideal dipole. Real gamma rays can come from much farther out, so this diagram cannot predict a Fermi profile.</p>':
- '<h3>What actually collides?</h3><p>Stars are small compared with the gaps between them. Most pass one another. Gas clouds can compress, cool and form stars. The changing gravitational field can pull stars out in long streams. In the flyby, the two cores separate again.</p><h3>Run a controlled comparison</h3><p>Turn on Colour by original disk. Reversed spin changes the direction of the gold disk while keeping the core trajectory fixed. Select Tidal tails to pause at the first rebound and compare it with the bound pair. Drag up to see how projection changes their shape.</p><h3>What the simulation calculates</h3><p>Two softened masses, 1 and 0.72, attract 24,000 massless tracers. Each contributes acceleration GM r / (|r|² + ε²)³ᐟ² toward its center, with G = 1 and ε² = 0.048. A leapfrog integrator advances in steps of 0.013. The cores use ε² = 0.12 and a simple drag on bound orbits to mimic energy loss. The camera adjusts its distance as the cores separate. Face-on and edge-on refer to the orbital plane.</p><p>Time and distance use model units. The stars do not attract one another. Gas, feedback and live dark matter halos are omitted. The result illustrates tidal forces and cannot predict the fate of the Milky Way and Andromeda.</p>')+'</details>'+
+ '<h3>What actually collides?</h3><p>Stars are small compared with the gaps between them. Most pass one another. Gas clouds can compress, cool and form stars. The changing gravitational field can pull stars out in long streams. In the flyby, the two cores separate again.</p><h3>Run a controlled comparison</h3><p>Turn on Colour by original disk. Reversed spin changes the direction of the gold disk while keeping the core trajectory fixed. Select Tidal tails to pause at the first rebound and compare it with the bound pair. Drag up to see how projection changes their shape.</p><h3>What the simulation calculates</h3><p>Two softened masses, 1 and 0.72, attract 24,000 massless tracers. Each contributes acceleration GM r / (|r|² + ε²)³ᐟ² toward its center, with G = 1 and ε² = 0.048. A leapfrog integrator advances in steps of 0.013. The cores use ε² = 0.12 and a simple drag on bound orbits to mimic energy loss. The camera adjusts its distance as the cores separate. Face-on and edge-on refer to the orbital plane.</p><p>The glowing tails follow the density of the tracers. The dust patterns and bursts of light illustrate the encounter. Choose Colour by original disk to isolate the simulated stars. Mirror adds a virtual reflective floor for presentation.</p><p>Time and distance use model units. The stars do not attract one another. Gas, feedback and live dark matter halos are omitted. The result illustrates tidal forces and cannot predict the fate of the Milky Way and Andromeda.</p>')+'</details>'+
  '<details><summary>'+(pulse?'Timing and space navigation':'Evidence and simulations')+'</summary>'+
  (pulse?'<p>Navigation can use the difference between predicted and measured X-ray pulse arrival times to estimate spacecraft position. NASA demonstrated this with SEXTANT on the ISS. A timing error of one microsecond corresponds to about 300 m of light travel along a sightline. Navigating in 3D requires more directions and a clock model.</p>'+out('https://www.nasa.gov/missions/tech-demonstration/nasa-navigation-tech-shows-timing-really-is-everything/','NASA · X-ray navigation')+out('https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-pulsars/','Hubble · Pulsar physics')+out('https://science.nasa.gov/svs/gamma-rays-in-pulsars/','NASA · Gamma-ray animation')+out('https://arxiv.org/abs/0812.3931','Watters et al. · Pulse geometry'):
  '<p>A single telescope image is a projection. Different orbits and viewing angles can produce similar tails. Velocity measurements add a second way to test a proposed encounter.</p>'+out('https://arxiv.org/abs/1101.5671','Barnes · Identikit 2')+out('https://arxiv.org/abs/1510.03653','Galaxy structure and tidal tails')+out('merger','Hubble · Galaxy collision animation')+out('https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/','NASA · Andromeda uncertainty'))+'</details>'+
@@ -220,7 +220,7 @@ function scene(root,pulse,key){
  }
  function zoom(f){o.zoom=clamp(o.zoom*f,.38,3.4);dirty=true}
  $('scPlus').onclick=()=>zoom(1.2);$('scMinus').onclick=()=>zoom(1/1.2)
- function resetCamera(){o.zoom=1;o.yaw=pulse?0:-.26;if(pulse)setOrbit(false);setView(pulse?61:26)}
+ function resetCamera(){o.zoom=1;o.yaw=pulse?0:.035;if(pulse)setOrbit(false);setView(pulse?61:15)}
  $('scReset').onclick=()=>{resetCamera();if(pulse)o.phase=.18}
  $('scWide').onclick=()=>{
   viewWide=!viewWide;root.classList.toggle('scWide',viewWide)
@@ -237,6 +237,13 @@ function scene(root,pulse,key){
   $('scTails').onclick=()=>jump(events.apart??.59)
   $('scLast').onclick=()=>jump(events.second??1)
   $('scAgain').onclick=()=>{o.phase=0;resetCamera();setOrbit(!reduced);play(true)}
+  function reflect(value){
+   o.deck=value;dirty=true
+   $('scReflect').checked=value
+   $('scMirror').setAttribute('aria-pressed',value)
+  }
+  $('scReflect').onchange=e=>reflect(e.target.checked)
+  $('scMirror').onclick=()=>reflect(!o.deck)
   $('scOrigin').onchange=e=>{o.origin=e.target.checked;$('scKey').hidden=!o.origin;dirty=true}
   $('scFace').onclick=()=>{setOrbit(false);setView(0)}
  }else{
@@ -295,10 +302,13 @@ function scene(root,pulse,key){
   if(!w||!h)return
   if(!playing&&!circling&&!dirty&&w===aw&&h===ah)return
   dirty=false;aw=w;ah=h
-  scale=Math.min(2.5,Math.max(max?1.45:1,devicePixelRatio),Math.sqrt(7200000/(w*h)))*(max||!playing?1:detail)
-  if(cv.width!==Math.round(w*scale)||cv.height!==Math.round(h*scale)){cv.width=Math.round(w*scale);cv.height=Math.round(h*scale)}
-  c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h)
-  if(pulse)o.scale=scale
+  scale=Math.min(2.5,Math.max(max?1.45:1,devicePixelRatio),Math.sqrt(7200000/(w*h)))*(max||(!playing&&!circling)?1:detail)
+  if(pulse){
+   if(cv.width!==Math.round(w*scale)||cv.height!==Math.round(h*scale)){cv.width=Math.round(w*scale);cv.height=Math.round(h*scale)}
+   c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h)
+  }
+  // Collision layers own their drawing buffers. The top canvas handles input.
+  o.scale=scale
   let sep=plot(c,w,h,o,data)
   progress()
   if(pulse){
@@ -310,14 +320,14 @@ function scene(root,pulse,key){
    }
   }else if(data){
    let t=o.phase
-   phaseOut(phaseName(events,t)+' · '+Math.round(t*100)+'%')
-   measureOut('Separation · '+sep.toFixed(2)+' model units')
+   if(!viewWide)phaseOut(phaseName(events,t)+' · '+Math.round(t*100)+'%')
+   if(!viewWide)measureOut('Separation · '+sep.toFixed(2)+' model units')
   }
   frames++
   if(!active&&!circling)fpsOut('Paused')
   else if(now-start>1150){
    let rate=1000*frames/(now-start);fpsOut(Math.round(rate)+' FPS')
-   if(!max&&rate<42)detail=Math.max(.65,detail-.1)
+   if(!max&&rate<42)detail=Math.max(.65,detail-(rate<20?.2:.1))
    else if(rate>57)detail=Math.min(1,detail+.05)
    frames=0;start=now
   }

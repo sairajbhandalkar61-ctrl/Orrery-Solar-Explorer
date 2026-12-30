@@ -1,4 +1,4 @@
-import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js?v=16'
+import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js?v=17'
 export {projection}
 const TAU=Math.PI*2
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -8,7 +8,7 @@ export function makeField(seed=91724){
  const random=randomSequence(seed)
  const normal=()=>random()+random()+random()+random()-2
  const count=39000,positions=new Float32Array(count*3),colors=new Float32Array(count*4)
- const bar=.47,cb=Math.cos(bar),sb=Math.sin(bar)
+ const bar=-1.02,cb=Math.cos(bar),sb=Math.sin(bar)
  const add=(i,x,y,z,tone,power,s=1)=>{
   const [flux,size]=luminosity(random,power)
   positions.set([x,y,z],3*i)
@@ -18,7 +18,7 @@ export function makeField(seed=91724){
  // distribution gives the bulge some height when viewed exactly edge-on.
  for(let i=0;i<4700;i++){
   const r=.005+.193*random()**1.46
-  add(i,normal()*r,normal()*r,normal()*r*.76,random()**2*.82,.12+random()**5*1.05,.94)
+  add(i,normal()*r,normal()*r,normal()*r*.76,random()**2*.82,.071+random()**5*.84,.87)
  }
  for(let i=4700;i<7300;i++){
   const x=(random()-.5)*.48,y=normal()*(.018+.035*random())
@@ -67,13 +67,13 @@ export function makeDisk(layer,invalidate){
  const field=makeField(),screen=starScreen(layer,invalidate)
  let last=-1
  return {
-  draw(proj,scale,w,h,dpr,time=0){
+  draw(proj,scale,w,h,dpr,time=0,deck=false){
    const update=time!==last
    if(update){field.advance(time);last=time}
    const flat=Math.abs(proj.n[2])
    const spread=clamp((scale/435)**.36,.69,1.63)
    const amplitude=clamp((scale/405)**.54,.46,1.68)*(.54+.46*Math.min(1,flat*3.5))
-   screen.draw({a:field.positions,colors:field.colors,proj,scale,w,h,dpr,spread,amplitude,dynamic:update})
+   screen.draw({a:field.positions,colors:field.colors,proj,scale,w,h,dpr,spread,amplitude:amplitude*.58,dynamic:update,deck})
   },
   get fast(){return screen.fast},
   dispose(){screen.dispose()}

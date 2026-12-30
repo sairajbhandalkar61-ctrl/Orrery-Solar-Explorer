@@ -1,3 +1,4 @@
+import {galaxyLight} from './galaxy-light.js?v=17'
 // A shared additive point renderer. Two position buffers can be adjacent samples
 // of the encounter. No screen-space deformation or prerecorded image is used.
 export function projection(yaw,tilt,roll=0){
@@ -42,14 +43,14 @@ function gpu(canvas){
  layout(location=2) in vec4 star;
  uniform vec3 u,v,n;
  uniform vec2 frame;
- uniform float t,unit,amplitude,spread,offset;
+ uniform float t,unit,amplitude,spread,offset,lift;
  out vec3 col;
  out float halo;
  void main(){
   vec3 pos=mix(p0,p1,t)*unit;
   float depth=clamp(1.+dot(n,pos)*.16,.76,1.28);
   vec2 xy=vec2(dot(u,pos),dot(v,pos));
-  gl_Position=vec4(xy*frame+vec2(offset,0.),0.,1.);
+  gl_Position=vec4(xy*frame+vec2(offset,lift),0.,1.);
   halo=step(.82,star.w);
   gl_PointSize=max(2.,star.w*spread*depth*(5.+halo*4.));
   col=star.rgb*depth*amplitude;
@@ -69,7 +70,7 @@ function gpu(canvas){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program)
  const loc={}
- for(const k of ['u','v','n','frame','t','unit','amplitude','spread','offset'])loc[k]=gl.getUniformLocation(program,k)
+ for(const k of ['u','v','n','frame','t','unit','amplitude','spread','offset','lift'])loc[k]=gl.getUniformLocation(program,k)
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
  for(let i=0;i<3;i++){buffers.push(gl.createBuffer());gl.enableVertexAttribArray(i)}
  const loaded=[]
@@ -82,15 +83,15 @@ function gpu(canvas){
   loaded[i]=arr
  }
  return {
-  draw({a,b,t,unit,colors,proj,scale,amplitude,spread,dynamic,offset}){
+  draw({a,b,t,unit,colors,proj,scale,amplitude,spread,dynamic,offset,lift,accumulate}){
    const w=canvas.width,h=canvas.height
-   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT)
+   gl.viewport(0,0,w,h);if(!accumulate)gl.clear(gl.COLOR_BUFFER_BIT)
    upload(0,a,dynamic)
    // A static disk uses just one position attribute.
    if(a===b){gl.disableVertexAttribArray(1);gl.vertexAttrib3f(1,0,0,0)}
    else{gl.enableVertexAttribArray(1);upload(1,b)}
    upload(2,colors)
-   gl.uniform1f(loc.offset,2*offset/w);gl.uniform1f(loc.t,t);gl.uniform1f(loc.unit,unit)
+   gl.uniform1f(loc.lift,lift);gl.uniform1f(loc.offset,2*offset/w);gl.uniform1f(loc.t,t);gl.uniform1f(loc.unit,unit)
    gl.uniform1f(loc.amplitude,amplitude);gl.uniform1f(loc.spread,spread)
    gl.uniform3fv(loc.u,proj.u);gl.uniform3fv(loc.v,proj.v);gl.uniform3fv(loc.n,proj.n)
    gl.uniform2f(loc.frame,2*scale/w,-2*scale/h)
@@ -107,16 +108,16 @@ function software(canvas){
  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true})
  let img,clear
  return {
-  draw({a,b,t,unit,colors,proj,scale,amplitude,spread,offset}){
+  draw({a,b,t,unit,colors,proj,scale,amplitude,spread,offset,lift,accumulate}){
    const w=canvas.width,h=canvas.height
    if(!img||img.width!==w||img.height!==h){
     img=ctx.createImageData(w,h);clear=new Uint32Array(img.data.buffer)
    }
-   clear.fill(0xff000000)
+   if(!accumulate)clear.fill(0xff000000)
    const D=img.data,{u,v,n}=proj
    for(let i=0,j=0;i<a.length;i+=3,j+=4){
     const x=(a[i]+t*(b[i]-a[i]))*unit,y=(a[i+1]+t*(b[i+1]-a[i+1]))*unit,z=(a[i+2]+t*(b[i+2]-a[i+2]))*unit
-    const X=w*.5+offset+scale*(x*u[0]+y*u[1]+z*u[2])-.5,Y=h*.5+scale*(x*v[0]+y*v[1]+z*v[2])-.5
+    const X=w*.5+offset+scale*(x*u[0]+y*u[1]+z*u[2])-.5,Y=h*(.5-lift*.5)+scale*(x*v[0]+y*v[1]+z*v[2])-.5
     if(X<-32||Y<-32||X>=w+32||Y>=h+32)continue
     const depth=Math.max(.76,Math.min(1.28,1+.16*(x*n[0]+y*n[1]+z*n[2])))
     const weight=depth*amplitude*255,r=colors[j]*weight,g=colors[j+1]*weight,blue=colors[j+2]*weight
@@ -155,17 +156,22 @@ function software(canvas){
  }
 }
 export function starScreen(layer,redraw){
- let canvas,engine,dead=false,fast=false
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ let canvas,engine,backdrop,last,deckActive=false,dead=false,fast=false
  function fresh(){
+  backdrop?.dispose();last=null;deckActive=false
   canvas=document.createElement('canvas')
   canvas.setAttribute('aria-hidden','true')
-  canvas.style.cssText='width:100%;height:100%;display:block;pointer-events:none'
+  canvas.style.cssText='mix-blend-mode:screen;position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none'
   layer.replaceChildren(canvas)
+  backdrop=galaxyLight(layer,redraw)
  }
  function fallback(){
   if(dead)return
   engine?.dispose();fresh()
-  engine=software(canvas);fast=false;redraw?.()
+  // Software compositing uses a single visible canvas. Keep the point
+  // buffer offscreen and avoid a second full-window CSS blending pass.
+  canvas.remove();engine=software(canvas);fast=false;redraw?.()
  }
  fresh()
  try{engine=gpu(canvas)}catch{}
@@ -176,12 +182,35 @@ export function starScreen(layer,redraw){
  }
  return {
   get fast(){return fast},
-  draw({a,b=a,t=0,unit=1,colors,proj,scale,w,h,dpr=1,amplitude=1,spread=1,dynamic=false,offset=0}){
-   const ratio=Math.min(dpr,fast?2.25:1.55,Math.sqrt((fast?6600000:2850000)/(w*h)))
+  draw({a,b=a,t=0,unit=1,colors,proj,scale,w,h,dpr=1,amplitude=1,spread=1,dynamic=false,offset=0,bodies=[{}],clouds=0,origin=false,deck=false,phase=0}){
+   const ratio=Math.min(dpr,globalThis.lowPower?1.1:fast?2.25:1.55,Math.sqrt((fast?6600000:2850000)/(w*h)))
    const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio))
    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
-   engine.draw({a,b,t,unit,colors,proj,scale:scale*ratio,amplitude,spread:spread*ratio,dynamic,offset:offset*ratio})
+   if(deck!==deckActive){
+    canvas.style.clipPath=deck?'inset(0 0 33% 0)':''
+    deckActive=deck
+   }
+   const frame={a,b,t,unit,colors,proj,scale:scale*ratio,spread:spread*ratio,dynamic,offset:offset*ratio,lift:deck?.29:0,bodies,clouds,origin,deck,phase}
+   // Integrate two short exposures along the actual camera path. Do not
+   // smear text, scrubs, a paused frame, or sudden changes of viewpoint.
+   let trail=0
+   if(last&&last.deck===deck&&last.origin===origin&&Math.abs(last.phase-phase)<.009&&!globalThis.lowPower&&!reduce.matches){
+    const {u,v}=proj,U=last.proj.u,V=last.proj.v
+    const movement=Math.hypot(u[0]-U[0],u[1]-U[1],v[2]-V[2],v[1]-V[1])
+    if(movement*scale>(fast?2:7)&&movement<.21&&ratio>.7){
+     const f=Math.min(.35,4/(movement*scale))
+     const lerp=(vec,prev)=>vec.map((x,i)=>x+f*(prev[i]-x))
+     const prior={u:lerp(u,U),v:lerp(v,V),n:proj.n}
+     trail=f*(u[1]*U[0]-u[0]*U[1])
+     engine.draw({...frame,proj:prior,amplitude:amplitude*.24})
+     frame.accumulate=true;frame.dynamic=false
+    }
+   }
+   frame.trail=trail;frame.amplitude=amplitude*(frame.accumulate?.76:1)
+   engine.draw(frame)
+   backdrop.draw(frame,canvas,fast)
+   last={proj,phase,deck,origin}
   },
-  dispose(){dead=true;engine.dispose();canvas.width=canvas.height=0;canvas.remove()}
+  dispose(){dead=true;backdrop.dispose();engine.dispose();canvas.width=canvas.height=0;canvas.remove()}
  }
 }

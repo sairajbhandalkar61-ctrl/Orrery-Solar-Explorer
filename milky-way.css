@@ -285,3 +285,22 @@ header #toGalaxy{color:#8debf4}
 @media(max-width:350px),(max-height:440px){
  .pulsar .pairTop .pulseTitle,.pulsar.immersive .scHeads{display:none}
 }
+
+/* Keep the optional presentation floor separate from the scientific overlay. */
+#science #mwDeck[aria-pressed=true],#science #scMirror[aria-pressed=true]{
+ color:#ffe0c7;border-color:#d59a67;background:#291e16
+}
+#science.galaxy-collision #scStage,#science.milky-way .mwStage{background:#000}
+#science.galaxy-collision #scStage:before{display:none}
+/* The galaxy layers already include the sky and colour grade. Avoid
+   filtering the whole viewport and blending the empty input canvas. */
+#science.galaxy-collision #scView,#science #mwDisk,#science .scStars{mix-blend-mode:normal}
+#science.galaxy-collision #scStage canvas,#science.milky-way #mwDisk canvas{filter:none}
+#science #mwStage:has(#mwDisk:not([hidden])) #mwSky{display:none}
+#science #mwSky{opacity:.19}
+#science.immersive #mwSky{opacity:.08}
+#science #mwDisk,#science .scStars{isolation:isolate}
+@media(max-width:460px){
+ #mwCineTop button,.immersive .pairTop button{padding:0 10px;font-size:.82rem}
+ #mwCineTop svg,.immersive .pairTop svg{display:none}
+}

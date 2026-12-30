@@ -60,3 +60,39 @@ const error=Math.abs(closest(bound)-closest(fine))
 assert.ok(error<.001)
 console.log('PASS · 3D rotation, circular tracer motion, all encounters, barycentre, event jumps.')
 console.log('First pass separation at dt .013 and .0065',closest(bound),closest(fine),'difference in model units',error)
+
+// Visual layers do not feed back into the dynamics or depend on playback order.
+const {encounterLight}=await import('../js/encounter.js')
+const {deposit,waterMap}=await import('../js/galaxy-light.js')
+const {spiralLight}=await import('../js/spiral-light.js')
+const bar=spiralLight(176)
+assert.deepEqual(bar,spiralLight(176))
+assert.notDeepEqual(bar,spiralLight(176,true))
+assert.ok(bar[(88*176+88)*4]>175 && bar[0]===0)
+let warm=0,cool=0
+for(let i=0;i<bar.length;i+=4){
+ if(bar[i]>bar[i+2]+12)warm++
+ if(bar[i+2]>bar[i]+8)cool++
+}
+assert.ok(warm>50&&cool>200)
+const floor=waterMap(180)
+assert.ok(floor.every(Number.isFinite))
+assert.ok(floor.every((x,i)=>i%4<2?Math.abs(x)<1:x>0&&x<1))
+for(const sim of [bound,rev,fly]){
+ const events=encounterEvents(sim.centers)
+ for(const phase of [0,events.first,.34,.5,.8,1]){
+  const sample=sampleEncounter(sim,phase)
+  const l=encounterLight(sim.mode,phase,events,sample.ct,sample.sep)
+  assert.deepEqual(l.bodies.flatMap(b=>[b.x,b.y]),sample.ct)
+  assert.ok(l.bodies.every(b=>b.size>0&&b.opacity>=0&&b.opacity<=1&&Number.isFinite(b.spin)))
+  if(phase===events.first)assert.ok(l.bodies.every(b=>b.burst>.6))
+  if(phase===1)assert.equal(l.mixed,sim===fly?0:1)
+  const size=211,top=new Float32Array(size*size),bottom=new Float32Array(size*size)
+  const frame={...sample,proj:projection(.18,-1.3,.06),unit:1/1024}
+  deposit(top,bottom,size,size,frame,3,105,105)
+  for(const channel of [top,bottom]){
+   assert.ok(Math.abs(channel.reduce((a,b)=>a+b,0)-12000)<.02)
+  }
+ }
+}
+console.log('PASS · spiral colour and repeatability, wet plane, core tracking and projected tracer conservation')

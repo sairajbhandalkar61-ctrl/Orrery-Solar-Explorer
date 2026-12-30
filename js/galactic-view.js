@@ -1,4 +1,4 @@
-import {projection,makeDisk} from './stellar-disk.js'
+import {projection,makeDisk} from './stellar-disk.js?v=17'
 import {sprite} from './planet-art.js?v=16'
 import {locationOnOrbit} from './exoplanets.js'
 const TAU=2*Math.PI
@@ -13,9 +13,9 @@ export function galacticView(stage,onPick){
  let w,h,dpr,cx,cy,R,disk,background,dirty=true,diskDirty=true,animation,dead=false,previous=0
  let mode,systems=[],star,planet,bodies,days=0,speed=1,hit=[],labels=[],yaw,tilt,zoom,hover
  const auto=!matchMedia('(prefers-reduced-motion: reduce)').matches
- let playing=auto,playChoice=null,cinema=false,elapsed=0,intro=0,pose=null
+ let playing=auto,playChoice=null,cinema=false,deck=false,elapsed=0,intro=0,pose=null
  const pointers=new Map()
- let drag=null,pinch=0
+ let drag=null,pinch=0,autoDetail=1,historyStart=0,samples=0
  const invalidate=(geometry=false)=>{dirty=true;diskDirty||=geometry;if(!animation&&!dead)animation=requestAnimationFrame(frame)}
  function resize(){
   w=stage.clientWidth;h=stage.clientHeight;cx=w/2;cy=h/2
@@ -47,8 +47,8 @@ export function galacticView(stage,onPick){
  observer.observe(stage);resize()
  function reset(){
   yaw=mode==='disk'?-.83:mode==='near'?.18:.32
-  tilt=mode==='disk'?1.01:mode==='near'?.56:.62
-  zoom=1;intro=cinema&&playing?1:0;pose=null;previous=0
+  tilt=mode==='disk'?1.04:mode==='near'?.56:.62
+  zoom=1;intro=cinema&&playing&&!deck?1:0;pose=null;previous=0
   invalidate(true)
  }
  function scene(kind,list,host,focus){
@@ -116,7 +116,7 @@ export function galacticView(stage,onPick){
   const s=R/ly
   const [sx,sy]=proj.project(-origin*s,0)
   const x0=cx+sx,y0=cy+sy
-  if(!near&&diskDirty){disk.draw(proj,R,w,h,dpr,elapsed);diskDirty=false}
+  if(!near&&diskDirty){disk.draw(proj,R,w,h,dpr*(playing&&!hover&&!window.maxDetail?autoDetail:1),elapsed,cinema&&deck);diskDirty=false}
   if(cinema)return
   if(near){
    for(const rad of [5,10,25,50,100,250,500,1000,2500,5000]){
@@ -213,6 +213,15 @@ export function galacticView(stage,onPick){
   const dt=previous?Math.min(.5,(time-previous)/1000):0
   const step=playing&&!pointers.size
   previous=time
+  if(step&&mode==='disk'&&!hover&&!window.maxDetail){
+   if(!historyStart||dt>=.5){historyStart=time;samples=0}
+   if(time-historyStart>1200){
+    const fps=1000*samples/(time-historyStart)
+    autoDetail=clamp(autoDetail+(fps<28?-.14:fps>54?.05:0),.72,1)
+    historyStart=time;samples=0
+   }
+   samples++
+  }else historyStart=0
   if(step){
    if(mode==='system')days+=dt*speed
    else if(!hover){
@@ -229,9 +238,9 @@ export function galacticView(stage,onPick){
    ctx.clearRect(0,0,w,h)
    const swoop=intro*intro*(3-2*intro)
    const elevation=pose??(tilt+(cinema?.26*Math.sin(elapsed*.205)+.32*swoop:0))
-   const proj=projection(yaw-swoop*1.08,elevation,mode==='disk'?-.23:mode==='near'?-.1:-.17)
-   R=Math.min(w*(mode==='disk'?.495:.46),h*(mode==='disk'?.596:.52))*zoom
-   if(cinema)R=Math.min(w*.5,h*.55)*zoom*(1+1.9*swoop)
+   const proj=projection(yaw-swoop*.46,elevation,mode==='disk'?-.23:mode==='near'?-.1:-.17)
+   R=Math.min(w*(mode==='disk'?.495:.46),h*(mode==='disk'?.53:.52))*zoom
+   if(cinema)R=Math.min(w*.485,h*(deck?.317:.468))*zoom*(1+.12*swoop)
    if(mode==='system')orbit(proj)
    else map(proj)
   }
@@ -254,7 +263,7 @@ export function galacticView(stage,onPick){
  function settle(){
   if(!cinema)return
   const f=intro*intro*(3-2*intro)
-  yaw-=1.08*f;zoom*=1+1.9*f
+  yaw-=.46*f;zoom*=1+.12*f
   tilt=pose??(tilt+.26*Math.sin(elapsed*.205)+.32*f)
   pose=tilt;intro=0
  }
@@ -317,6 +326,7 @@ export function galacticView(stage,onPick){
  document.addEventListener('visibilitychange',visibility)
  return {
   scene,zoomBy,
+  reflect(value){deck=value;intro=0;invalidate(true)},
   reset(){elapsed=0;reset()},
   immersive(value){cinema=value;elapsed=0;hideTip();hit=[];reset()},
   face(edge){intro=0;zoom=1;pose=edge?0:Math.PI/2;tilt=pose;invalidate(true)},
@@ -324,7 +334,7 @@ export function galacticView(stage,onPick){
   filter(list){systems=list;hideTip();invalidate()},
   speed(x){speed=x},
   get playing(){return playing},
-  toggle(){playChoice=playing=!playing;previous=0;invalidate()},
+  toggle(){playChoice=playing=!playing;previous=0;invalidate(true)},
   dispose(){dead=true;observer.disconnect();cancelAnimationFrame(animation);disk?.dispose();document.removeEventListener('visibilitychange',visibility)}
  }
 }

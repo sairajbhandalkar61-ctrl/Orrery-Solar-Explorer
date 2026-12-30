@@ -100,10 +100,10 @@ export function frontPage(launch){
     if(!live())return
     r.draw=(now,w,h)=>model(now,1,r.t*.24+r.tilt+r.yaw,r.lat,craft==='voyager'?1.36:craft==='emu'?1.06:1.15,false)
    }else if(key==='galaxy'){
-    const {makeDisk,projection}=await import('./stellar-disk.js')
+    const {makeDisk,projection}=await import('./stellar-disk.js?v=17')
     if(!live())return
     const disk=makeDisk(holder,()=>{r.dirty=true})
-    r.draw=(now,w,h)=>disk.draw(projection(-.6+r.t*.055+r.tilt+r.yaw,(90-r.value)*Math.PI/180+r.lat,-.36),Math.min(w*.49,h*.65),w,h,Math.min(1.75,devicePixelRatio),r.t)
+    r.draw=(now,w,h)=>disk.draw(projection(-.6+r.t*.055+r.tilt+r.yaw,(90-r.value)*Math.PI/180+r.lat,-.36),Math.min(w*.486,h*.542),w,h,Math.min(1.75,devicePixelRatio),r.t)
     r.dispose=()=>disk.dispose()
    }else if(key==='horizon'){
     const m=await import('./horizon.js?v=16')
@@ -127,7 +127,7 @@ export function frontPage(launch){
       pulseScene(ctx,w,h,{view:clamp(r.value+r.lat*55,0,180),tilt:45,zoom:1.14,fields:true,phase:(.19+r.t*.11)%1,yaw:r.tilt+r.yaw,wide:true})
      }
     }else{
-     const {encounter}=await import('./encounter.js')
+     const {encounter}=await import('./encounter.js?v=17')
      if(!live())return
      const worker=new Worker(new URL('./tides.js',import.meta.url),{type:'module'})
      const draw=encounter(holder,()=>{r.dirty=true})
@@ -136,15 +136,14 @@ export function frontPage(launch){
       worker.terminate()
       if(!live())return
       r.draw=(now,w,h)=>{
-       fit(w,h)
        if(!r.manual){
-        const n=Math.round(17+9*Math.sin(r.t*.21))
+        const n=Math.round(14+11*Math.sin(r.t*.21))
         if(n!==r.value){
          r.value=n;const row=r.box.parentElement
          row.querySelector('input').value=n;row.querySelector('output').textContent=n+'%'
         }
        }
-       draw(ctx,w,h,{yaw:r.tilt-.26+r.t*.045+r.yaw,view:21+r.lat*57,phase:r.manual?r.value/100:.17+.09*Math.sin(r.t*.21),zoom:1.24},data)
+       draw(ctx,w,h,{preview:true,scale:Math.min(devicePixelRatio,1.55,Math.sqrt(800000/(w*h))),yaw:r.tilt+.035+r.t*.045+r.yaw,view:15+r.lat*57,phase:r.manual?r.value/100:.14+.11*Math.sin(r.t*.21),zoom:1.07},data)
       }
       r.dirty=true
      }

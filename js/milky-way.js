@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
 import {normal,indexCatalog,findSystems,fromTAP,tapURL} from './exoplanets.js'
-import {galacticView} from './galactic-view.js'
+import {galacticView} from './galactic-view.js?v=17'
 import {starColor,planetColors} from './planet-art.js?v=16'
 
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -35,7 +35,7 @@ export function milkyWay(root,key,solar){
     <div id="mwDisk"></div>
     <canvas id="mwCanvas" tabindex="0" aria-label="3D view. Drag or use arrow keys to rotate. Pinch, scroll or press plus and minus to zoom."></canvas>
     <div id="mwTop"><div class="mwSwitch"><button id="mwGalaxy">Galaxy</button><button id="mwNear">Near Sun</button><button id="mwSolar">${icon('solar')}Solar System</button></div><div class="mwCamera"><button id="mwCinema" aria-pressed="false" title="Immersive galaxy view">${icon('expand')}360°</button>${tool('About','Map information and data sources','info')}</div></div>
-    <div id="mwCineTop" hidden><button id="mwExit">${icon('shrink')}Atlas</button><button id="mwCollision" data-sc="galaxy-collision/view">${icon('orbit')}Collision</button></div>
+    <div id="mwCineTop" hidden><button id="mwExit">${icon('shrink')}Atlas</button><button id="mwDeck" aria-pressed="false" title="Toggle a reflective floor under the galaxy">Mirror</button><button id="mwCollision" data-sc="galaxy-collision/view">${icon('orbit')}Collision</button></div>
     <div id="mwTip" hidden></div>
     <div class="mwHud"><div id="mwLegend"></div><div id="mwScale"></div></div>
     <div id="mwTools">${tool('Play','Pause rotation','pause')}<select id="mwRate" aria-label="Simulated days per second" hidden>${[.01,.1,1,10,100,1000].map(t=>'<option value="'+t+'">'+t+' d/s</option>').join('')}</select><button id="mwFace" hidden>Face-on</button><button id="mwEdge" hidden>Edge-on</button>${tool('Minus','Zoom out','minus')}${tool('Plus','Zoom in','plus')}${tool('Reset','Reset view','target')}</div>
@@ -44,6 +44,10 @@ export function milkyWay(root,key,solar){
    view=galacticView(el('Stage'),pick)
    el('Cinema').onclick=()=>cinema(true)
    el('Exit').onclick=()=>cinema(false)
+   el('Deck').onclick=e=>{
+    const b=e.currentTarget,active=b.getAttribute('aria-pressed')!=='true'
+    b.setAttribute('aria-pressed',active);view.reflect(active)
+   }
    el('Face').onclick=()=>view.face(false)
    el('Edge').onclick=()=>view.face(true)
    el('Galaxy').onclick=()=>overview('disk')

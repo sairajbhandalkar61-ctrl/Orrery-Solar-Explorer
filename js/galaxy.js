@@ -1,4 +1,4 @@
-import {projection,makeDisk} from './stellar-disk.js'
+import {projection,makeDisk} from './stellar-disk.js?v=17'
 
 // The original deep-space object and the exoplanet atlas share one 3D model.
 export function model(_,state){

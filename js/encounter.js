@@ -1,4 +1,4 @@
-import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js?v=16'
+import {light,luminosity,projection,randomSequence,starScreen} from './starlight.js?v=17'
 
 export function encounterEvents(centers){
  const distances=centers.map(([x,y,X,Y])=>Math.hypot(x-X,y-Y))
@@ -38,42 +38,62 @@ function population(count){
  }
  return {natural,origin}
 }
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
+function smooth(x){
+ const t=clamp(x)
+ return t*t*(3-2*t)
+}
+// Light is illustrative. Both positions, the tidal axis, and the trigger
+// for each luminous passage come from the integrated orbit.
+export function encounterLight(mode,phase,events,ct,sep){
+ const fly=mode==='flyby'
+ const first=events.first,second=events.second
+ const shorn=smooth((phase-first+.078)/.167)
+ const mixed=fly?0:smooth((phase-second+.068)/.22)
+ const proximity=clamp((2.13-sep)/1.66)
+ const flash=p=>p==null?0:Math.exp(-(((phase-p-.011)/.046)**2))
+ const burst=clamp(.78*flash(first)+flash(second)+.27*mixed)
+ const axis=Math.atan2(ct[3]-ct[1],ct[2]-ct[0])
+ const bodies=[0,1].map(i=>{
+  const spinRate=i?(mode==='retro'?-1:1)*1.13:1
+  return {
+   x:ct[i*2],y:ct[i*2+1],axis,second:!!i,tilt:i?-.7:.22,
+   spin:(i?.39:-.44)+spinRate*phase*(fly?6.5:11.6),
+   size:(i?1.06:1.24)*(1-shorn*(fly?.18:.33)-mixed*.20),
+   opacity:(1-(fly?.42:.62)*shorn)*(1-mixed),
+   strain:proximity*(1-mixed)*(.27-.1*shorn),
+   burst
+  }
+ })
+ return {bodies,clouds:.24+.42*proximity+.34*shorn,shorn,mixed}
+}
 export function encounter(stage,redraw){
  const layer=document.createElement('div')
  layer.className='scStars'
  stage.prepend(layer)
  const screen=starScreen(layer,redraw)
- let stars
+ let stars,events,previous
  function draw(c,w,h,o,data){
   layer.hidden=!data
   if(!data)return
   const {a,b,t,ct,sep}=sampleEncounter(data,o.phase)
+  if(previous!==data.centers){previous=data.centers;events=encounterEvents(previous)}
   if(!stars||stars.origin.length!==a.length/3*4)stars=population(a.length/3)
-  const proj=projection(o.yaw,-Math.PI/2-o.view*Math.PI/180,-.075)
+  const {bodies,clouds,shorn,mixed}=encounterLight(data.mode,o.phase,events,ct,sep)
+  // In portrait, place the pair diagonally along the long axis of the phone.
+  const portrait=smooth((h/w-1.02)/.56)
+  const proj=projection(o.yaw,-Math.PI/2-o.view*Math.PI/180,-.075-portrait*1.10)
   const [dx,dy]=proj.project(ct[2]-ct[0],ct[3]-ct[1])
-  // Frame the cores throughout the pass and allow space for the tidal arms.
-  // The two bodies have different masses so the barycentre is slightly offset.
-  const tail=data.mode==='flyby'?1.1:2.8
-  const q=Math.min(1,Math.max(0,(o.phase-.13)*3.9))
-  const margin=2.92+tail*q*q*(3-2*q)
-  const shift=-Math.min(24,w*.045)
-  const distance=Math.min((w+2*shift)/(margin+Math.abs(dx)*1.15),h*.83/(margin+Math.abs(dy)*1.15))
+  const fly=data.mode==='flyby'
+  const margin=2.60+(fly?.6:1.94)*shorn+.68*mixed
+  const available=o.deck?h*.61:h*.875
+  const shift=o.preview?0:-Math.min(25,w*.035)
+  const distance=Math.min((w+shift*2)/(margin+Math.abs(dx)*1.12),available/(margin+Math.abs(dy)*1.12))
   const unit=distance*o.zoom
-  const size=Math.max(.68,Math.min(1.56,(unit/141)**.35))
-  const gain=Math.max(.53,Math.min(1.56,Math.sqrt(unit/132)))
+  const size=clamp((unit/165)**.36,.52,1.58)
+  const gain=clamp((unit/175)**.64,.31,1.7)*(o.origin?1:.49+.38*shorn)
   screen.draw({a,b,t,unit:1/1024,colors:o.origin?stars.origin:stars.natural,proj,scale:unit,w,h,
-   dpr:c.canvas.width/w,spread:size,amplitude:gain,offset:shift})
-  c.save()
-  c.globalCompositeOperation='lighter'
-  for(let i=0;i<4;i+=2){
-   const [x,y]=proj.project(ct[i],ct[i+1])
-   const X=w*.5+shift+x*unit,Y=h*.5+y*unit
-   const r=unit*(i?.59:.7),g=c.createRadialGradient(X,Y,0,X,Y,r)
-   g.addColorStop(0,'#fffef4b3');g.addColorStop(.11,i?'#ffcd9052':'#dfebff4a')
-   g.addColorStop(.36,i?'#ffb27514':'#a9c6ff15');g.addColorStop(1,'#00000000')
-   c.fillStyle=g;c.fillRect(X-r,Y-r,2*r,2*r)
-  }
-  c.restore()
+   dpr:o.scale??(c.canvas.width/w),spread:size,amplitude:gain,offset:shift,bodies,clouds,deck:o.deck,origin:o.origin,phase:o.phase})
   return sep
  }
  draw.dispose=()=>{screen.dispose();layer.remove()}

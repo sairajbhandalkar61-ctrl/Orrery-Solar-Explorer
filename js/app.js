@@ -1,8 +1,8 @@
-import {frontPage} from './studio.js?v=16'
+import {frontPage} from './studio.js?v=17'
 import {setup,modeItems,qualityMenu} from './core.js?v=16'
 import {monitor} from './project.js'
 import {calibration} from './orbits.js'
-import {scienceRoom,labItems} from './science.js?v=16'
+import {scienceRoom,labItems} from './science.js?v=17'
 import {icon} from './icons.js'
 import {craftIds,groups,worldIds,satellites,vehicles,flights,destinations as routes} from './catalog.js'
 let replayAttempt=0
@@ -331,7 +331,7 @@ function show(i,guide=false){
  if(i===14)lab.horizon()
  if(i===13||i===14||craftIds.includes(i)){
   $('craft').innerHTML='<span class="caption">Loading 3D model…</span>';
-  (i===14?import('./horizon.js?v=16'):i===13?import('./galaxy.js'):import('./craft.js?v=16')).then(mod=>mod.model(i===14?black:key,state)).then(render=>{if(req===token)state.showCraft=render}).catch(()=>{
+  (i===14?import('./horizon.js?v=16'):i===13?import('./galaxy.js?v=17'):import('./craft.js?v=16')).then(mod=>mod.model(i===14?black:key,state)).then(render=>{if(req===token)state.showCraft=render}).catch(()=>{
    if(req!==token)return
    $('craft').innerHTML='<img src="'+(im?file(im):'assets/fleet/'+key+'.png')+'" alt="Object preview">'
    notify('3D view unavailable. Showing a preview.')
